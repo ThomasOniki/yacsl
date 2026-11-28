@@ -20,7 +20,8 @@ struct Key {
 
 template <typename SizeT> struct yacsl::containers::Hash<Key, SizeT> {
   SizeT operator()(this Hash /*self*/, Key const& key) noexcept {
-    return strlen(key.name) ^ key.name[0];
+    return static_cast<SizeT>(strlen(key.name)) ^
+           static_cast<SizeT>(key.name[0]);
   }
 };
 
