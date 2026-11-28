@@ -28,7 +28,8 @@ public:
   constexpr Slice(
       InitializerList<meta::RemoveConst<T>> data YACSL_LIFETIMEBOUND) noexcept
     requires meta::ConstType<T>
-      : data_(Reversed ? data.end() : data.begin()), len_(data.size()) {}
+      : data_(Reversed ? data.end() : data.begin()),
+        len_(static_cast<SizeT>(data.size())) {}
   YACSL_GCC_PRAGMA(GCC diagnostic pop)
 
   constexpr Slice(Slice<T, SizeT, !Reversed> other) noexcept
