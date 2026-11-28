@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 project(yacsl LANGUAGES CXX C)
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/third_party/cmake-helpers/cmake-helpers.cmake")
+include(
+  "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cmake-helpers/cmake-helpers.cmake")
 
 add_library(yacsl)
 add_library(yacsl::yacsl ALIAS yacsl)
@@ -18,6 +19,7 @@ target_compile_features(yacsl PUBLIC cxx_std_26)
 
 option(YACSL_WERROR "Treat warnings as errors." ON)
 option(YACSL_NO_LIBCPP "Don't link with the c++ standard library." OFF)
+option(YACSL_PCH "Use a precompiled header." ON)
 
 set_target_properties(yacsl PROPERTIES COMPILE_WARNING_AS_ERROR ${YACSL_WERROR})
 
@@ -27,8 +29,10 @@ if(YACSL_NO_LIBCPP)
   target_compile_definitions(yacsl PUBLIC YACSL_NO_LIBCPP)
 endif()
 
-target_precompile_headers(yacsl PUBLIC
-                          "${CMAKE_CURRENT_SOURCE_DIR}/src/pch.hpp")
+if(YACSL_PCH)
+  target_precompile_headers(yacsl PUBLIC
+                            "${CMAKE_CURRENT_SOURCE_DIR}/src/pch.hpp")
+endif()
 
 if(PROJECT_IS_TOP_LEVEL)
   add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/tests")
