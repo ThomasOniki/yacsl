@@ -1,4 +1,5 @@
 #include "test_utils.hpp"
+#include <stdlib.h>
 
 static void test_allocator() {
   clear_logs();

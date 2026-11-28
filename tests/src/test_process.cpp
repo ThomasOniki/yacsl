@@ -15,7 +15,6 @@
 #include "yacsl/testing/run.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <fcntl.h>
-#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

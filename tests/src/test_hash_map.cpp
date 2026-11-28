@@ -2,6 +2,7 @@
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/testing/run.hpp"
+#include <stdlib.h>
 #include <string.h>
 
 using yacsl::containers::HashMap;

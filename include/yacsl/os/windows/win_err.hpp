@@ -8,6 +8,7 @@
 #include "yacsl/ranges/string_view.hpp"
 #include <errhandlingapi.h>
 #include <windef.h>
+#include <winerror.h>
 
 namespace yacsl::os::windows {
 

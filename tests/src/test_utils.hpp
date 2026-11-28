@@ -10,6 +10,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <malloc.h>
+#else
+#include <stdlib.h>
+#endif
+
 YACSL_GCC_OR_CLANG_PRAGMA(GCC diagnostic ignored "-Wformat-zero-length")
 
 #define FAIL(...)                                                              \

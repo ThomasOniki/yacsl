@@ -2,6 +2,7 @@
 #include "yacsl/containers/hash_set.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/testing/run.hpp"
+#include <stdlib.h>
 #include <string.h>
 
 using yacsl::containers::HashSet;
