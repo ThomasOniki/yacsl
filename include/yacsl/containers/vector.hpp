@@ -63,11 +63,11 @@ public:
     if constexpr (requires(R with_size) {
                     { static_cast<SizeT>(with_size.len()) };
                   }) {
-      self.reserve(self.len_ + range.len());
+      self.reserve(self.len_ + static_cast<SizeT>(range.len()));
     } else if constexpr (requires(R with_size) {
                            { static_cast<SizeT>(with_size.size()) };
                          }) {
-      self.reserve(self.len_ + range.size());
+      self.reserve(self.len_ + static_cast<SizeT>(range.size()));
     }
     for (auto&& value : range) {
       self.push(value);
