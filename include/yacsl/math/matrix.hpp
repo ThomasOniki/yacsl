@@ -72,6 +72,9 @@ public:
     return memory::forward<Self>(self).data_.bytes();
   }
 
+  [[nodiscard]] constexpr bool operator==(this Matrix const&,
+                                          Matrix const&) noexcept = default;
+
 public:
   meta::Conditional<Cols == 1, containers::StackArray<T, Rows, SizeT>,
                     containers::StackArray<
