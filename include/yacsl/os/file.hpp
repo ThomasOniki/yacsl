@@ -87,9 +87,9 @@ public:
     self.is_tty_ = IsTtyFlag::NotComputed;
   }
 
-  void seek_begin(this File& self, utils::isize offset) noexcept YACSL_API;
-  void seek_end(this File& self, utils::isize offset) noexcept YACSL_API;
-  void seek_cursor(this File& self, utils::isize offset) noexcept YACSL_API;
+  void seek_begin(this File& self, utils::isize offset = 0) noexcept YACSL_API;
+  void seek_end(this File& self, utils::isize offset = 0) noexcept YACSL_API;
+  void seek_cursor(this File& self, utils::isize offset = 0) noexcept YACSL_API;
 
 #ifdef _WIN32
   using Handle                       = void*;
