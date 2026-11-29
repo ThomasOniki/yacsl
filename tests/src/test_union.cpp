@@ -57,12 +57,20 @@ namespace {
 struct A {
   explicit constexpr A(int init_value = 0)
       : smf_tracker("A"), value(init_value) {}
+
+  constexpr bool operator==(this A const& self, A const& other) noexcept {
+    return self.value == other.value;
+  }
+
   SMFTracker smf_tracker;
   int        value;
 };
 struct B {
   explicit constexpr B(int init_value = 0)
       : smf_tracker("B"), value(init_value) {}
+
+  constexpr bool operator==(this B const&, B const&) noexcept = default;
+
   SMFTracker smf_tracker;
   int        value;
 };
@@ -217,6 +225,18 @@ static void test_move() {
   EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'A (moved) (moved)'\n");
 }
 
+static void test_eq_op() {
+  yacsl::containers::Union<A, B> test1 = yacsl::utils::NIL;
+  auto test2 = yacsl::containers::Union<A, B>::create<A>(2);
+  EXPECT(test1 != test2);
+  test1.emplace<A>(1);
+  EXPECT(test1 != test2);
+  test1.emplace<A>(2);
+  EXPECT(test1 == test2);
+  test1.emplace<B>(2);
+  EXPECT(test1 != test2);
+}
+
 int main() {
   run_test("emplace", test_emplace);
   run_test("is_a", test_is_a);
@@ -224,5 +244,6 @@ int main() {
   run_test("visit", test_visit);
   run_test("copy", test_copy);
   run_test("move", test_move);
+  run_test("equal operator", test_eq_op);
   return yacsl::testing::status() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

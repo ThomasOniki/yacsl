@@ -207,6 +207,16 @@ public:
         .value_or(false);
   }
 
+  constexpr bool operator==(this Union const& self,
+                            Union const&      other) noexcept {
+    if (self.index_ != other.index_) {
+      return false;
+    }
+    return self.visit([&other]<typename T>(T const& value) {
+      return other.get_unchecked<T>() == value;
+    });
+  }
+
 private:
   alignas(math::max(alignof(Ts)...))
       StackArray<u8, math::max(sizeof(Ts)...)> bytes_;
