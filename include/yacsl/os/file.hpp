@@ -6,6 +6,7 @@
 #include "yacsl/containers/string.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/meta/limits.hpp"
+#include "yacsl/meta/qualifiers.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
@@ -78,12 +79,14 @@ public:
   usize write(this File& self, ranges::Slice<u8 const> data) noexcept YACSL_API;
   usize read(this File& self, ranges::Slice<u8> buffer) noexcept YACSL_API;
 
-  containers::Vector<u8> read(this File& self, usize len) {
+  template <meta::MutableType Self>
+  containers::Vector<u8> read(this Self&& self, usize len) {
     auto buf = containers::Vector<u8>(len);
     self.read(buf.slice());
     return buf;
   }
-  containers::Vector<u8> read(this File& self) {
+  template <meta::MutableType Self>
+  containers::Vector<u8> read(this Self&& self) {
     return self.read(self.size());
   }
 
