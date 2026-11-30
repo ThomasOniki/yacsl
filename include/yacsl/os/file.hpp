@@ -4,10 +4,10 @@
 #include "yacsl/containers/error.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/string.hpp"
+#include "yacsl/containers/vector.hpp"
 #include "yacsl/meta/limits.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "yacsl/utils/isize.hpp"
 
 namespace yacsl::os {
 
@@ -77,6 +77,15 @@ public:
 
   usize write(this File& self, ranges::Slice<u8 const> data) noexcept YACSL_API;
   usize read(this File& self, ranges::Slice<u8> buffer) noexcept YACSL_API;
+
+  containers::Vector<u8> read(this File& self, usize len) {
+    auto buf = containers::Vector<u8>(len);
+    self.read(buf.slice());
+    return buf;
+  }
+  containers::Vector<u8> read(this File& self) {
+    return self.read(self.size());
+  }
 
   [[nodiscard]] usize get_cursor(this File const& self) noexcept {
     return self.cursor_pos_;
