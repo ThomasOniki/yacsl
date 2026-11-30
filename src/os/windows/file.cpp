@@ -2,16 +2,18 @@
 
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/panic.hpp"
+#include "yacsl/math/arithmetic.hpp"
 #include "yacsl/meta/limits.hpp"
 #include "yacsl/os/windows/handle.hpp"
 #include "yacsl/os/windows/win_err.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "yacsl/utils/isize.hpp"
 #include <accctrl.h>
 #include <aclapi.h>
 #include <errhandlingapi.h>
 #include <fileapi.h>
 #include <intsafe.h>
+#include <minwinbase.h>
+#include <minwindef.h>
 #include <windows.h>
 #include <winnt.h>
 
@@ -54,57 +56,40 @@ File File::open_stderr() noexcept {
 
 // NOLINTBEGIN(readability-make-member-function-const)
 usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
-  DWORD ret = 0;
+  DWORD      ret        = 0;
+  OVERLAPPED overlapped = {
+      .Internal     = 0,
+      .InternalHigh = 0,
+      .Offset       = static_cast<DWORD>(self.cursor_pos_),
+      .OffsetHigh =
+          static_cast<DWORD>(self.cursor_pos_ / meta::Limits<DWORD>::MAX),
+      .hEvent = nullptr,
+  };
   windows::try_win32(WriteFile(self.handle_, data.data(),
-                               static_cast<DWORD>(data.len()), &ret, nullptr));
-  return static_cast<usize>(ret);
-}
-usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
-  DWORD ret = 0;
-  windows::try_win32(ReadFile(self.handle_, buffer.data(),
-                              static_cast<DWORD>(buffer.len()), &ret, nullptr));
+                               static_cast<DWORD>(data.len()), &ret,
+                               &overlapped));
+  self.cursor_pos_ += data.len();
+  self.size_ = math::max(self.size_, self.cursor_pos_);
   return static_cast<usize>(ret);
 }
 
-void File::seek_begin(this File& self, utils::isize offset) noexcept {
-  auto  low     = static_cast<LONG>(offset);
-  auto  high    = static_cast<LONG>(offset / meta::Limits<LONG>::MAX);
-  DWORD pos_low = SetFilePointer(self.handle_, low, &high, FILE_BEGIN);
-  if (pos_low == INVALID_SET_FILE_POINTER) {
-    DWORD const err = GetLastError();
-    if (err != NO_ERROR) {
-      debug::panic("SetFilePointer failed: {}", windows::win_err_str(err));
-    }
-  }
-  self.cursor_pos_ =
-      static_cast<usize>(high) * meta::Limits<LONG>::MAX + pos_low;
+usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
+  DWORD      ret        = 0;
+  OVERLAPPED overlapped = {
+      .Internal     = 0,
+      .InternalHigh = 0,
+      .Offset       = static_cast<DWORD>(self.cursor_pos_),
+      .OffsetHigh =
+          static_cast<DWORD>(self.cursor_pos_ / meta::Limits<DWORD>::MAX),
+      .hEvent = nullptr,
+  };
+  windows::try_win32(ReadFile(self.handle_, buffer.data(),
+                              static_cast<DWORD>(buffer.len()), &ret,
+                              &overlapped));
+  self.cursor_pos_ += buffer.len();
+  return static_cast<usize>(ret);
 }
-void File::seek_end(this File& self, utils::isize offset) noexcept {
-  auto  low     = static_cast<LONG>(offset);
-  auto  high    = static_cast<LONG>(offset / meta::Limits<LONG>::MAX);
-  DWORD pos_low = SetFilePointer(self.handle_, low, &high, FILE_END);
-  if (pos_low == INVALID_SET_FILE_POINTER) {
-    DWORD const err = GetLastError();
-    if (err != NO_ERROR) {
-      debug::panic("SetFilePointer failed: {}", windows::win_err_str(err));
-    }
-  }
-  self.cursor_pos_ =
-      static_cast<usize>(high) * meta::Limits<LONG>::MAX + pos_low;
-}
-void File::seek_cursor(this File& self, utils::isize offset) noexcept {
-  auto  low     = static_cast<LONG>(offset);
-  auto  high    = static_cast<LONG>(offset / meta::Limits<LONG>::MAX);
-  DWORD pos_low = SetFilePointer(self.handle_, low, &high, FILE_CURRENT);
-  if (pos_low == INVALID_SET_FILE_POINTER) {
-    DWORD const err = GetLastError();
-    if (err != NO_ERROR) {
-      debug::panic("SetFilePointer failed: {}", windows::win_err_str(err));
-    }
-  }
-  self.cursor_pos_ =
-      static_cast<usize>(high) * meta::Limits<LONG>::MAX + pos_low;
-}
+
 // NOLINTEND(readability-make-member-function-const)
 
 bool File::is_tty(this File const& self) noexcept {
