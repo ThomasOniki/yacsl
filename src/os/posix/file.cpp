@@ -1,20 +1,21 @@
-#include "yacsl/meta/limits.hpp"
-#include <sys/stat.h>
 #ifndef _WIN32
 
+#include "yacsl/os/file.hpp"
 #include "yacsl/containers/error.hpp"
 #include "yacsl/containers/result.hpp"
+#include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/panic.hpp"
-#include "yacsl/os/file.hpp"
+#include "yacsl/math/arithmetic.hpp"
+#include "yacsl/meta/limits.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/posix/handle.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "yacsl/utils/isize.hpp"
 #include "yacsl/utils/nil.hpp"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -56,10 +57,13 @@ File File::open_stderr() noexcept {
 
 // NOLINTBEGIN(readability-make-member-function-const)
 usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
-  ssize_t const result =
+  auto const result = static_cast<usize>(
       posix::try_unix(::pwrite(self.handle_, data.data(), data.len(),
-                               static_cast<off_t>(self.cursor_pos_)));
-  return static_cast<usize>(result);
+                               static_cast<off_t>(self.cursor_pos_))));
+  debug::assert_eq(result, data.len(), "write({}, {}, {}) returned {}!",
+                   self.handle_, data.data(), data.len(), result);
+  self.size_ = math::max(+self.size_, self.cursor_pos_ + result);
+  return result;
 }
 usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
   ssize_t const result =
