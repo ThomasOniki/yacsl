@@ -68,15 +68,7 @@ usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
   return static_cast<usize>(result);
 }
 
-void File::seek_begin(this File& self, utils::isize offset) noexcept {
-  self.cursor_pos_ = static_cast<usize>(offset);
-}
-void File::seek_end(this File& self, utils::isize offset) noexcept {
-  self.cursor_pos_ = self.size() + static_cast<usize>(offset);
-}
-void File::seek_cursor(this File& self, utils::isize offset) noexcept {
-  self.cursor_pos_ += static_cast<usize>(offset);
-}
+void File::seek(this File& self, usize pos) noexcept { self.cursor_pos_ = pos; }
 // NOLINTEND(readability-make-member-function-const)
 
 usize File::size(this File const& self) noexcept {
