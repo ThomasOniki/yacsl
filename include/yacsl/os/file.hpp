@@ -104,7 +104,10 @@ public:
     self.is_tty_ = IsTtyFlag::NotComputed;
   }
 
-  void seek(this File& self, usize pos) noexcept YACSL_API;
+  void seek(this File& self, usize pos) noexcept {
+    self.has_seeked_ = true;
+    self.cursor_pos_ = pos;
+  }
 
 #ifdef _WIN32
   using Handle                       = void*;
@@ -124,6 +127,7 @@ private:
 private:
   Handle handle_     = NIL_HANDLE;
   usize  cursor_pos_ = 0;
+  bool   has_seeked_ = false;
 
   mutable usize size_ = meta::Limits<usize>::MAX;
 

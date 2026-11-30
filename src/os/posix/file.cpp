@@ -1,12 +1,12 @@
+#include "yacsl/debug/assert.hpp"
 #ifndef _WIN32
 
-#include "yacsl/os/file.hpp"
 #include "yacsl/containers/error.hpp"
 #include "yacsl/containers/result.hpp"
-#include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/meta/limits.hpp"
+#include "yacsl/os/file.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/posix/handle.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -57,22 +57,45 @@ File File::open_stderr() noexcept {
 
 // NOLINTBEGIN(readability-make-member-function-const)
 usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
-  auto const result = static_cast<usize>(
-      posix::try_unix(::pwrite(self.handle_, data.data(), data.len(),
-                               static_cast<off_t>(self.cursor_pos_))));
-  debug::assert_eq(result, data.len(), "write({}, {}, {}) returned {}!",
-                   self.handle_, data.data(), data.len(), result);
-  self.size_ = math::max(+self.size_, self.cursor_pos_ + result);
-  return result;
-}
-usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
-  ssize_t const result =
-      posix::try_unix(::pread(self.handle_, buffer.data(), buffer.len(),
-                              static_cast<off_t>(self.cursor_pos_)));
+  // regular write(2) works on non-files (eg stdout) but pwrite(2) does not.
+  auto const result = self.has_seeked_
+                          ? ::pwrite(self.handle_, data.data(), data.len(),
+                                     static_cast<off_t>(self.cursor_pos_))
+                          : ::write(self.handle_, data.data(), data.len());
+  if (static_cast<usize>(result) != data.len()) [[unlikely]] {
+    if (self.has_seeked_) {
+      debug::panic("pwrite({}, {}, {}, {}) returned {}!\nerrno: {}",
+                   self.handle_, data.data(), data.len(), self.cursor_pos_,
+                   result, posix::errno_str());
+    }
+    debug::panic("write({}, {}, {}) returned {}!\nerrno: {}", self.handle_,
+                 data.data(), data.len(), result, posix::errno_str());
+  }
+  self.cursor_pos_ += data.len();
+  self.size_ = math::max(self.size_, self.cursor_pos_);
   return static_cast<usize>(result);
 }
 
-void File::seek(this File& self, usize pos) noexcept { self.cursor_pos_ = pos; }
+usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
+  // regular read(2) works on non-files (eg stdin) but pread(2) does not.
+  ssize_t const result =
+      self.has_seeked_
+          ? posix::try_unix(::pread(self.handle_, buffer.data(), buffer.len(),
+                                    static_cast<off_t>(self.cursor_pos_)))
+          : posix::try_unix(::read(self.handle_, buffer.data(), buffer.len()));
+  if (static_cast<usize>(result) != buffer.len()) [[unlikely]] {
+    if (self.has_seeked_) {
+      debug::panic("pread({}, {}, {}, {}) returned {}!\nerrno: {}",
+                   self.handle_, buffer.data(), buffer.len(), self.cursor_pos_,
+                   result, posix::errno_str());
+    }
+    debug::panic("read({}, {}, {}) returned {}!\nerrno: {}", self.handle_,
+                 buffer.data(), buffer.len(), result, posix::errno_str());
+  }
+  self.cursor_pos_ += buffer.len();
+  return static_cast<usize>(result);
+}
+
 // NOLINTEND(readability-make-member-function-const)
 
 usize File::size(this File const& self) noexcept {
