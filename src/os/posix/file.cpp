@@ -6,7 +6,6 @@
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/posix/handle.hpp"
-#include "yacsl/os/posix/oflag.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/isize.hpp"
@@ -27,11 +26,6 @@ File::open(char const* path, File::OpenFlags flags) noexcept {
   }
   File opened;
   opened.handle_ = result.value_unchecked();
-  if (posix::strip_file_open_flag(&flags, File::OpenFlags::SeekEnd) &&
-      (flags & File::OpenFlags::Truncate) == File::OpenFlags::None) {
-    opened.cursor_pos_ = static_cast<usize>(
-        posix::try_unix(::lseek(opened.handle_, 0, SEEK_END)));
-  }
   return opened;
 }
 

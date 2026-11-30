@@ -19,8 +19,7 @@ public:
     Truncate    = 1U << 2U,
     Create      = 1U << 3U,
     Exclusive   = 1U << 4U,
-    SeekEnd     = 1U << 5U,
-    Inheritable = 1U << 6U,
+    Inheritable = 1U << 5U,
   };
   enum class OpenError : u8 {
     None,

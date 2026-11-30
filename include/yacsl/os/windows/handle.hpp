@@ -2,9 +2,7 @@
 
 #ifdef _WIN32
 
-#include "yacsl/containers/result.hpp"
 #include "yacsl/os/file.hpp"
-#include "yacsl/type_aliases.hpp"
 #include <errhandlingapi.h>
 #include <intsafe.h>
 #include <windef.h>
@@ -22,12 +20,6 @@ inline bool strip_file_open_flag(File::OpenFlags* flags,
   return false;
 }
 
-struct OpenedFile {
-  alignas(16) File::Handle handle;
-  usize cursor_pos;
-};
-
-// SeekEnd will be ignored
 containers::Result<HANDLE, File::OpenError>
 open_file_handle(char const* path, File::OpenFlags flags);
 

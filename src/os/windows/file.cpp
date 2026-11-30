@@ -27,19 +27,6 @@ File::open(char const* path, File::OpenFlags flags) noexcept {
   File opened;
   opened.handle_ = handle.value_unchecked();
 
-  if (windows::strip_file_open_flag(&flags, File::OpenFlags::SeekEnd)) {
-    LONG high = 0;
-    opened.cursor_pos_ =
-        static_cast<usize>(SetFilePointer(opened.handle_, 0, &high, FILE_END));
-    opened.cursor_pos_ += static_cast<usize>(high) * meta::Limits<LONG>::MAX;
-    if (opened.cursor_pos_ == static_cast<usize>(INVALID_SET_FILE_POINTER)) {
-      DWORD const err = GetLastError();
-      if (err != NO_ERROR) {
-        debug::panic("SetFilePointer failed: {}", windows::win_err_str(err));
-      }
-    }
-  }
-
   return opened;
 }
 
