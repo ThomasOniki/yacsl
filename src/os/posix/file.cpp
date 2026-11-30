@@ -1,9 +1,11 @@
+#include "yacsl/meta/limits.hpp"
+#include <sys/stat.h>
 #ifndef _WIN32
 
-#include "yacsl/os/file.hpp"
 #include "yacsl/containers/error.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/debug/panic.hpp"
+#include "yacsl/os/file.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/posix/handle.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -55,31 +57,36 @@ File File::open_stderr() noexcept {
 // NOLINTBEGIN(readability-make-member-function-const)
 usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
   ssize_t const result =
-      posix::try_unix(::write(self.handle_, data.data(), data.len()));
+      posix::try_unix(::pwrite(self.handle_, data.data(), data.len(),
+                               static_cast<off_t>(self.cursor_pos_)));
   return static_cast<usize>(result);
 }
 usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
   ssize_t const result =
-      posix::try_unix(::read(self.handle_, buffer.data(), buffer.len()));
+      posix::try_unix(::pread(self.handle_, buffer.data(), buffer.len(),
+                              static_cast<off_t>(self.cursor_pos_)));
   return static_cast<usize>(result);
 }
 
 void File::seek_begin(this File& self, utils::isize offset) noexcept {
-  off_t const result = posix::try_unix(
-      ::lseek(self.handle_, static_cast<off_t>(offset), SEEK_SET));
-  self.cursor_pos_ = static_cast<usize>(result);
+  self.cursor_pos_ = static_cast<usize>(offset);
 }
 void File::seek_end(this File& self, utils::isize offset) noexcept {
-  off_t const result = posix::try_unix(
-      ::lseek(self.handle_, static_cast<off_t>(offset), SEEK_END));
-  self.cursor_pos_ = static_cast<usize>(result);
+  self.cursor_pos_ = self.size() + static_cast<usize>(offset);
 }
 void File::seek_cursor(this File& self, utils::isize offset) noexcept {
-  off_t const result = posix::try_unix(
-      ::lseek(self.handle_, static_cast<off_t>(offset), SEEK_CUR));
-  self.cursor_pos_ = static_cast<usize>(result);
+  self.cursor_pos_ += static_cast<usize>(offset);
 }
 // NOLINTEND(readability-make-member-function-const)
+
+usize File::size(this File const& self) noexcept {
+  if (self.size_ == meta::Limits<usize>::MAX) {
+    struct stat statbuf = {};
+    posix::try_unix(fstat(self.handle_, &statbuf));
+    self.size_ = static_cast<usize>(statbuf.st_size);
+  }
+  return self.size_;
+}
 
 bool File::is_tty(this File const& self) noexcept {
   if (self.is_tty_ == IsTtyFlag::NotComputed) {

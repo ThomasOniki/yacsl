@@ -4,6 +4,7 @@
 #include "yacsl/containers/error.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/string.hpp"
+#include "yacsl/meta/limits.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/isize.hpp"
@@ -81,6 +82,11 @@ public:
     return self.cursor_pos_;
   }
 
+  [[nodiscard]] usize size(this File const& self) noexcept YACSL_API;
+  void                invalidate_size_cache(this File& self) noexcept {
+    self.size_ = meta::Limits<usize>::MAX;
+  }
+
   [[nodiscard]] bool is_tty(this File const& self) noexcept YACSL_API;
   void               invalidate_is_tty_cache(this File& self) noexcept {
     self.is_tty_ = IsTtyFlag::NotComputed;
@@ -108,6 +114,8 @@ private:
 private:
   Handle handle_     = NIL_HANDLE;
   usize  cursor_pos_ = 0;
+
+  mutable usize size_ = meta::Limits<usize>::MAX;
 
   enum class IsTtyFlag : u8 {
     False       = 0,
