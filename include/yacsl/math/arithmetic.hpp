@@ -65,4 +65,9 @@ constexpr T&& min(T&& first, Others&&... others)
              min(memory::forward<Others>(others)...));
 }
 
+template <typename T, typename U>
+constexpr auto round_up_to_multiple(T const& num, U const& multiple) noexcept {
+  return (num + multiple - 1) / multiple * multiple;
+}
+
 } // namespace yacsl::math

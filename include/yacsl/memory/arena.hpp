@@ -2,6 +2,7 @@
 
 #include "yacsl/compiler/attributes.hpp"
 #include "yacsl/compiler/export.hpp"
+#include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/alignment.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/memory/singleton_allocator.hpp"
@@ -17,7 +18,7 @@ public:
   using SizeT = uptr;
 
   explicit constexpr Arena(usize capacity) noexcept
-      : initial_capacity_((capacity + 4095) / 4096 * 4096) {}
+      : initial_capacity_(math::round_up_to_multiple(capacity, 4096ZU)) {}
   explicit constexpr Arena() noexcept = default;
 
   Arena(Arena const& other) noexcept
@@ -56,7 +57,7 @@ public:
                                                   Alignment align) noexcept {
     auto const u_align = static_cast<usize>(align);
     uptr       top     = reinterpret_cast<uptr>(self.ptr_);
-    top                = (top + u_align - 1) / u_align * u_align;
+    top                = math::round_up_to_multiple(top, u_align);
     uptr ret           = top;
     top += size;
 
@@ -64,7 +65,7 @@ public:
       self.reserve(static_cast<usize>(self.end_ - self.begin_) * 2 + size);
 
       top = reinterpret_cast<uptr>(self.ptr_);
-      top = (top + u_align - 1) / u_align * u_align;
+      top = math::round_up_to_multiple(top, u_align);
       ret = top;
       top += size;
     }
