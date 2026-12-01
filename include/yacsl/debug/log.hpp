@@ -2,6 +2,7 @@
 
 #include "yacsl/compiler/export.hpp"
 #include "yacsl/containers/option.hpp"
+#include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/string.hpp"
 #include "yacsl/fmt/format_string.hpp"
 #include "yacsl/memory/lifetimes.hpp"
@@ -12,6 +13,7 @@
 #include "yacsl/threads/thread.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <sched.h>
+#include <stdlib.h>
 
 namespace yacsl::debug {
 
@@ -38,14 +40,31 @@ public:
   Logger(os::File&& output, os::File&& error, Level lvl) noexcept
       : output_(memory::move(output)), error_(memory::move(error)),
         level_(lvl) {}
-  Logger(os::File&& output, os::File&& error) noexcept
-      : output_(memory::move(output)), error_(memory::move(error)) {}
-
   explicit Logger(Level lvl) noexcept
       : output_(os::File::open_stdout()), error_(os::File::open_stderr()),
         level_(lvl) {}
 
-  Logger() : Logger(DEFAULT_LOG_LEVEL) {}
+  Logger(os::File&& output, os::File&& error) noexcept
+      : output_(memory::move(output)), error_(memory::move(error)) {
+    char const* env_lvl = getenv("YACSL_LOG_LEVEL");
+    if (env_lvl == nullptr) {
+      return;
+    }
+    auto name = ranges::StringView(env_lvl);
+
+    containers::StackArray<ranges::StringView, 10> level_names = {
+        "trace3",  "trace2", "trace1", "debug", "info",
+        "warning", "error",  "panic",  "none",
+    };
+    for (auto const idx : level_names.indices()) {
+      if (name == level_names[idx]) {
+        level_ = static_cast<Level>(idx);
+        break;
+      }
+    }
+  }
+
+  Logger() : Logger(os::File::open_stdout(), os::File::open_stderr()) {}
 
   ~Logger() noexcept { work_.store(Work::Stop, threads::MemoryOrder::Release); }
 
