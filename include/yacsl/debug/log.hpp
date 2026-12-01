@@ -30,64 +30,21 @@ public:
     None    = 9,
   };
 
-  static constexpr containers::StackArray<ranges::StringView, 10>
-      LEVEL_STRINGS = {
-          "[TRACE 3] ", "[TRACE 2] ", "[TRACE 1] ", "[DEBUG] ", "[INFO] ",
-          "[NOTICE] ",  "[WARNING] ", "[ERROR] ",   "[PANIC] ", "",
-  };
-
-  static constexpr containers::StackArray<ranges::StringView, 10>
-      COLORED_LEVEL_STRINGS = {
-          "[TRACE 3] ",          "[TRACE 2] ",
-          "[TRACE 1] ",          "[[36mDEBUG[0m] ",
-          "[[32mINFO[0m] ",    "[[34mNOTICE[0m] ",
-          "[[33mWARNING[0m] ", "[[31mERROR[0m] ",
-          "[[41mPANIC[0m] ",   "",
-  };
-
 #ifndef NDEBUG
   static constexpr Level DEFAULT_LOG_LEVEL = Level::Trace3;
 #else
   static constexpr Level DEFAULT_LOG_LEVEL = Level::Info;
 #endif
-  struct LevelStrings {
-    alignas(32) ranges::Slice<ranges::StringView const, u32> output;
-    ranges::Slice<ranges::StringView const, u32> error;
-  };
-
-  Logger(os::File&& output, os::File&& error, Level lvl,
-         LevelStrings log_level_strings) noexcept
-      : output_(memory::move(output)), error_(memory::move(error)),
-        log_lvl_strings_(log_level_strings), level_(lvl) {}
   Logger(os::File&& output, os::File&& error, Level lvl) noexcept
       : output_(memory::move(output)), error_(memory::move(error)),
-        log_lvl_strings_{
-            .output = output_.is_tty() ? COLORED_LEVEL_STRINGS.slice()
-                                       : LEVEL_STRINGS.slice(),
-            .error  = error_.is_tty() ? COLORED_LEVEL_STRINGS.slice()
-                                      : LEVEL_STRINGS.slice(),
-        },
         level_(lvl) {}
-  Logger(os::File&& output, os::File&& error,
-         LevelStrings log_level_strings) noexcept
-      : Logger(memory::move(output), memory::move(error), DEFAULT_LOG_LEVEL,
-               log_level_strings) {}
   Logger(os::File&& output, os::File&& error) noexcept
-      : Logger(memory::move(output), memory::move(error), DEFAULT_LOG_LEVEL) {}
-
-  Logger(Level lvl, LevelStrings log_level_strings) noexcept
-      : output_(os::File::open_stdout()), error_(os::File::open_stderr()),
-        log_lvl_strings_(log_level_strings), level_(lvl) {}
+      : output_(memory::move(output)), error_(memory::move(error)) {}
 
   explicit Logger(Level lvl) noexcept
       : output_(os::File::open_stdout()), error_(os::File::open_stderr()),
-        log_lvl_strings_({
-            .output = output_.is_tty() ? COLORED_LEVEL_STRINGS.slice()
-                                       : LEVEL_STRINGS.slice(),
-            .error  = error_.is_tty() ? COLORED_LEVEL_STRINGS.slice()
-                                      : LEVEL_STRINGS.slice(),
-        }),
         level_(lvl) {}
+
   Logger() : Logger(DEFAULT_LOG_LEVEL) {}
 
   ~Logger() noexcept { work_.store(Work::Stop, threads::MemoryOrder::Release); }
@@ -181,13 +138,28 @@ private:
   };
 
   void write_message(this Logger& self, Message const& msg) {
+
+    constexpr containers::StackArray<ranges::StringView, 10> prefixes = {
+        "[TRACE 3] ", "[TRACE 2] ", "[TRACE 1] ", "[DEBUG] ", "[INFO] ",
+        "[NOTICE] ",  "[WARNING] ", "[ERROR] ",   "[PANIC] ", "",
+    };
+    constexpr containers::StackArray<ranges::StringView, 10> colored_prefixes =
+        {
+            "[TRACE 3] ",          "[TRACE 2] ",
+            "[TRACE 1] ",          "[[36mDEBUG[0m] ",
+            "[[32mINFO[0m] ",    "[[34mNOTICE[0m] ",
+            "[[33mWARNING[0m] ", "[[31mERROR[0m] ",
+            "[[41mPANIC[0m] ",   "",
+    };
+
     if (msg.level >= Level::Error) {
       if (msg.level == Level::None) {
         self.error_.write(msg.formatted.bytes());
       } else {
         containers::String       buf;
         ranges::StringView const lvl_str =
-            self.log_lvl_strings_.error[static_cast<u8>(msg.level)];
+            self.error_.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
+                                 : prefixes[static_cast<u8>(msg.level)];
         char* data = buf.grow(lvl_str.len() + msg.formatted.len() + 1);
         memory::copy(lvl_str.slice(), data);
         memory::copy(msg.formatted.slice(), data + lvl_str.len());
@@ -197,7 +169,8 @@ private:
     } else {
       containers::String       buf;
       ranges::StringView const lvl_str =
-          self.log_lvl_strings_.output[static_cast<u8>(msg.level)];
+          self.output_.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
+                                : prefixes[static_cast<u8>(msg.level)];
       char* data = buf.grow(lvl_str.len() + msg.formatted.len() + 1);
       memory::copy(lvl_str.slice(), data);
       memory::copy(msg.formatted.slice(), data + lvl_str.len());
@@ -232,7 +205,6 @@ private:
   threads::MPSCRingBuffer<Message, 64> ring_;
   os::File                             output_;
   os::File                             error_;
-  LevelStrings                         log_lvl_strings_;
 
   enum class Work : u8 {
     Spin  = 0,
