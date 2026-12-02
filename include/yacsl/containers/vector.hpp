@@ -84,7 +84,19 @@ public:
     return self.push_range<>(slice);
   }
 
-  constexpr void pop(this Vector& self, SizeT count = 1) noexcept;
+  constexpr void pop(this Vector& self, SizeT count = 1) noexcept {
+    SizeT end = self.len_ - count;
+    while (self.len_ > end) {
+      self.data_[--self.len_].~T();
+    }
+  }
+
+  constexpr T pop(this Vector& self) noexcept {
+    T popped = memory::move(self.data_[--self.len_]);
+    self.data_[self.len_].~T();
+    return popped;
+  }
+
   constexpr void clear(this Vector& self) noexcept { self.pop(self.len_); }
 
   constexpr void reserve(this Vector& self, SizeT capacity);
@@ -373,15 +385,6 @@ constexpr T& Vector<T, N, A, SizeT>::push(this Vector& self, Args&&... args) {
   }
   return *memory::construct_at(self.data_ + self.len_++,
                                memory::forward<Args>(args)...);
-}
-
-template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
-constexpr void Vector<T, N, A, SizeT>::pop(this Vector& self,
-                                           SizeT        count) noexcept {
-  SizeT end = self.len_ - count;
-  while (self.len_ > end) {
-    self.data_[--self.len_].~T();
-  }
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
