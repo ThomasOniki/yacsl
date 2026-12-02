@@ -32,11 +32,8 @@ public:
     None    = 9,
   };
 
-#ifndef NDEBUG
-  static constexpr Level DEFAULT_LOG_LEVEL = Level::Trace3;
-#else
   static constexpr Level DEFAULT_LOG_LEVEL = Level::Info;
-#endif
+
   Logger(os::File&& output, os::File&& error, Level lvl) noexcept
       : output_(memory::move(output)), error_(memory::move(error)),
         level_(lvl) {}
