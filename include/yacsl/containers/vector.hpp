@@ -19,6 +19,13 @@ namespace yacsl::containers {
 template <typename T, usize N = 0,
           memory::AllocatorType A     = memory::MainArenaAllocator,
           meta::Integral        SizeT = usize>
+class Vector;
+
+template <typename T, usize N = 0,
+          memory::AllocatorType A = memory::MainArenaAllocator>
+using Vector32 = Vector<T, N, A, u32>;
+
+template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 class Vector {
 public:
   constexpr Vector() noexcept = default;
@@ -358,8 +365,8 @@ Vector<T, N, A, SizeT>::operator=(this Vector& self YACSL_LIFETIMEBOUND,
       });
     }
   } else if (N > 0 && other.data_ == other.fixed_buffer_.data()) {
-    // If other can use fixed_buffer_, than so can self so there is no need for
-    // reserve(other.len_)
+    // If other can use fixed_buffer_, than so can self so there is no need
+    // for reserve(other.len_)
     self.clear();
     self.allocator_ = memory::move(other.allocator_);
     self.len_       = other.len_;
