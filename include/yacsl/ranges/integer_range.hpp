@@ -4,7 +4,11 @@
 
 namespace yacsl::ranges {
 
-template <meta::Integral T, bool Reversed = false> class IntegerRange {
+template <meta::Integral T, bool Reversed = false> class IntegerRange;
+
+template <meta::Integral T> using ReversedIntegerRange = IntegerRange<T, true>;
+
+template <meta::Integral T, bool Reversed> class IntegerRange {
 public:
   class Iterator {
   public:
@@ -60,13 +64,17 @@ public:
 
   [[nodiscard]] constexpr IntegerRange<T, true>
   range(this IntegerRange self) noexcept {
-    return Reversed ? IntegerRange<T, false>{self.end_ - 1, self.begin_ + 1}
-                    : self;
+    if constexpr (Reversed) {
+      return IntegerRange<T, false>{self.end_ - 1, self.begin_ + 1};
+    }
+    return self;
   }
   [[nodiscard]] constexpr IntegerRange<T, true>
   reversed_range(this IntegerRange self) noexcept {
-    return Reversed ? self
-                    : IntegerRange<T, true>{self.end_ - 1, self.begin_ + 1};
+    if constexpr (Reversed) {
+      return self;
+    }
+    return IntegerRange<T, true>{self.end_ - 1, self.begin_ + 1};
   }
 
 private:
