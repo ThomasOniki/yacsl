@@ -91,7 +91,7 @@ public:
     return self.push_range<>(slice);
   }
 
-  constexpr void pop(this Vector& self, SizeT count = 1) noexcept {
+  constexpr void pop(this Vector& self, SizeT count) noexcept {
     SizeT end = self.len_ - count;
     while (self.len_ > end) {
       self.data_[--self.len_].~T();
