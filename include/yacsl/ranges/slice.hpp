@@ -16,6 +16,8 @@ class Slice {
 public:
   friend class Slice<T const, SizeT>;
 
+  constexpr Slice() noexcept : data_(nullptr), len_(0) {}
+
   constexpr Slice(T* begin YACSL_LIFETIMEBOUND,
                   T* end   YACSL_LIFETIMEBOUND) noexcept
       : data_(Reversed ? end : begin), len_(static_cast<SizeT>(end - begin)) {}
