@@ -29,24 +29,31 @@ public:
   }
 
   template <typename Self>
-  [[nodiscard]] constexpr auto operator[](this Self&& self,
-                                          SizeT       row) noexcept {
-    return memory::forward<Self>(self).data_[row].slice();
+  [[nodiscard]] constexpr auto&& operator[](this Self&& self,
+                                            SizeT       row) noexcept {
+    return memory::forward<Self>(self).data_[row];
+  }
+
+  constexpr Matrix<T, Cols, Rows, SizeT>
+  transpose(this Matrix const& self) noexcept {
+    Matrix<T, Cols, Rows, SizeT> ret;
+    for (SizeT row = 0; row < Rows; ++row) {
+      for (SizeT col = 0; col < Cols; ++col) {
+        ret[col, row] = self[row, col];
+      }
+    }
+    return ret;
   }
 
   template <usize N>
   [[nodiscard]] constexpr Matrix<T, Rows, N, SizeT>
   operator*(this Matrix const&               self,
             Matrix<T, Cols, N, SizeT> const& other) noexcept {
-    Matrix<T, Rows, N, SizeT> result;
+    Matrix<T, N, Rows, SizeT> result;
     for (SizeT i = 0; i < N; ++i) {
-      for (SizeT j = 0; j < Rows; ++j) {
-        for (SizeT k = 0; k < Cols; ++k) {
-          result[j, i] += self[j, k] * other[k, i];
-        }
-      }
+      result[i] = self * other.transpose()[i];
     }
-    return result;
+    return result.transpose();
   }
 
   [[nodiscard]] constexpr Vector<T, Rows, SizeT>
@@ -91,8 +98,7 @@ public:
                                           Matrix const&) noexcept = default;
 
 public:
-  containers::StackArray<containers::StackArray<T, Cols, SizeT>, Rows, SizeT>
-      data_;
+  containers::StackArray<math::Vector<T, Cols, SizeT>, Rows, SizeT> data_;
 };
 
 } // namespace yacsl::math
