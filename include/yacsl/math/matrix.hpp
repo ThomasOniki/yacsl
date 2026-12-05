@@ -24,13 +24,15 @@ template <meta::Arithmetic T, usize Rows, usize Cols, meta::Integral SizeT>
 class Matrix {
 public:
   template <typename Self>
-  [[nodiscard]] constexpr meta::CopyCVRef<Self&&, T>
-  operator[](this Self&& self, SizeT row, SizeT column) noexcept {
-    if constexpr (Cols == 1) {
-      return memory::forward<Self>(self).data_[row];
-    } else {
-      return memory::forward<Self>(self).data_[row][column];
-    }
+  [[nodiscard]] constexpr auto&& operator[](this Self&& self, SizeT row,
+                                            SizeT column) noexcept {
+    return memory::forward<Self>(self).data_[row][column];
+  }
+
+  template <typename Self>
+  [[nodiscard]] constexpr auto operator[](this Self&& self,
+                                          SizeT       row) noexcept {
+    return memory::forward<Self>(self).data_[row].slice();
   }
 
   template <usize N>
