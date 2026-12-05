@@ -1,16 +1,26 @@
 #pragma once
 
 #include "yacsl/containers/stack_array.hpp"
+#include "yacsl/math/vector.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/meta/concepts.hpp"
-#include "yacsl/meta/conditional.hpp"
 #include "yacsl/meta/qualifiers.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace yacsl::math {
 
 template <meta::Arithmetic T, usize Rows, usize Cols,
-          meta::Integral SizeT = usize>
+          meta::Integral SizeT = u32>
+class Matrix;
+
+template <meta::Arithmetic T, meta::Integral SizeT = u32>
+using Mat2 = Matrix<T, 2, 2, SizeT>;
+template <meta::Arithmetic T, meta::Integral SizeT = u32>
+using Mat3 = Matrix<T, 3, 3, SizeT>;
+template <meta::Arithmetic T, meta::Integral SizeT = u32>
+using Mat4 = Matrix<T, 4, 4, SizeT>;
+
+template <meta::Arithmetic T, usize Rows, usize Cols, meta::Integral SizeT>
 class Matrix {
 public:
   template <typename Self>
@@ -23,24 +33,28 @@ public:
     }
   }
 
-  template <typename Self>
-  [[nodiscard]] constexpr meta::CopyCVRef<Self&&, T>
-  operator[](this Self&& self, SizeT column) noexcept
-    requires(Cols == 1)
-  {
-    return memory::forward<Self>(self).data_[column];
-  }
-
   template <usize N>
   [[nodiscard]] constexpr Matrix<T, Rows, N, SizeT>
   operator*(this Matrix&                     self,
             Matrix<T, Cols, N, SizeT> const& other) noexcept {
     Matrix<T, Rows, N, SizeT> result;
-    for (usize i = 0; i < N; ++i) {
-      for (usize j = 0; j < Rows; ++j) {
-        for (usize k = 0; k < Cols; ++k) {
+    for (SizeT i = 0; i < N; ++i) {
+      for (SizeT j = 0; j < Rows; ++j) {
+        for (SizeT k = 0; k < Cols; ++k) {
           result[j, i] += self[j, k] * other[k, i];
         }
+      }
+    }
+    return result;
+  }
+
+  [[nodiscard]] constexpr Vector<T, Rows, SizeT>
+  operator*(this Matrix const&            self,
+            Vector<T, Cols, SizeT> const& other) noexcept {
+    Vector<T, Rows, SizeT> result = {};
+    for (SizeT row = 0; row < Rows; ++row) {
+      for (SizeT col = 0; col < Cols; ++col) {
+        result[row] += self[row, col] * other[col];
       }
     }
     return result;
@@ -76,24 +90,8 @@ public:
                                           Matrix const&) noexcept = default;
 
 public:
-  meta::Conditional<Cols == 1, containers::StackArray<T, Rows, SizeT>,
-                    containers::StackArray<
-                        containers::StackArray<T, Cols, SizeT>, Rows, SizeT>>
+  containers::StackArray<containers::StackArray<T, Cols, SizeT>, Rows, SizeT>
       data_;
 };
-
-template <meta::Arithmetic T, meta::Integral SizeT = usize>
-using Vec2 = Matrix<T, 2, 1, SizeT>;
-template <meta::Arithmetic T, meta::Integral SizeT = usize>
-using Vec3 = Matrix<T, 3, 1, SizeT>;
-template <meta::Arithmetic T, meta::Integral SizeT = usize>
-using Vec4 = Matrix<T, 4, 1, SizeT>;
-
-template <meta::Arithmetic T, meta::Integral SizeT = usize>
-using Mat2x2 = Matrix<T, 2, 2, SizeT>;
-template <meta::Arithmetic T, meta::Integral SizeT = usize>
-using Mat3x3 = Matrix<T, 3, 3, SizeT>;
-template <meta::Arithmetic T, meta::Integral SizeT = usize>
-using Mat4x4 = Matrix<T, 4, 4, SizeT>;
 
 } // namespace yacsl::math
