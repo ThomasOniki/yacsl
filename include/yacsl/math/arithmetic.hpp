@@ -1,6 +1,5 @@
 #pragma once
 
-#include "yacsl/meta/concepts.hpp"
 #include "yacsl/type_aliases.hpp"
 
 #ifdef YACSL_COMPILER_MSVC
@@ -27,6 +26,10 @@ template <typename T> constexpr T pow8(u32 exp) noexcept {
 }
 template <typename T> constexpr T pow16(u32 exp) noexcept {
   return 1U << 4 * exp;
+}
+
+template <typename T> constexpr T abs(T const& value) noexcept {
+  return value >= 0 ? value : -value;
 }
 
 template <typename T> constexpr T max(T const& only_one) noexcept {
