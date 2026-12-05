@@ -709,16 +709,14 @@ static void test_move_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
     EXPECT(vec_a.len() == len_b);
     if (allocs_eq) {
       if (N > 0 && len_b <= N) {
-        EXPECT(vec_a.capacity() ==
-                   yacsl::math::max(N, static_cast<yacsl::usize>(len_a)),
+        EXPECT(vec_a.capacity() == yacsl::math::max(N, len_a),
                "capacity = %zu\n", vec_a.capacity());
       } else {
         EXPECT(vec_a.capacity() == len_b, "capacity = %zu\n", vec_a.capacity());
       }
     } else {
-      EXPECT(vec_a.capacity() ==
-                 yacsl::math::max(N, static_cast<yacsl::usize>(len_b)),
-             "capacity = %zu\n", vec_a.capacity());
+      EXPECT(vec_a.capacity() == yacsl::math::max(N, len_b), "capacity = %zu\n",
+             vec_a.capacity());
     }
     EXPECT(vec_b.len() == 0, "len = %zu\n", vec_a.len());
     EXPECT(vec_b.capacity() == 0, "capacity = %zu\n", vec_b.capacity());
