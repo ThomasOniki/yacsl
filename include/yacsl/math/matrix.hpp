@@ -4,7 +4,6 @@
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/meta/concepts.hpp"
-#include "yacsl/meta/qualifiers.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace yacsl::math {
@@ -37,7 +36,7 @@ public:
 
   template <usize N>
   [[nodiscard]] constexpr Matrix<T, Rows, N, SizeT>
-  operator*(this Matrix&                     self,
+  operator*(this Matrix const&               self,
             Matrix<T, Cols, N, SizeT> const& other) noexcept {
     Matrix<T, Rows, N, SizeT> result;
     for (SizeT i = 0; i < N; ++i) {
