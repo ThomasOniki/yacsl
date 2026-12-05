@@ -32,4 +32,22 @@ template <typename T> constexpr Mat4<T> rotate_y(T radians) {
   }}};
 }
 
+template <typename T> struct ProjectionOpts {
+  // width/height
+  T aspect;
+  T fov;
+  T znear;
+  T zfar;
+};
+template <typename T> constexpr Mat4<T> project(ProjectionOpts<T> opts) {
+  auto const focal_len = opts.znear * yacsl::math::tan(opts.fov / 2);
+  return {{{
+      {focal_len, 0, 0, 0},
+      {0, opts.aspect * focal_len, 0, 0},
+      {0, 0, opts.zfar / (opts.zfar - opts.znear),
+       -(opts.zfar * opts.znear) / (opts.zfar - opts.znear)},
+      {0, 0, 1, 0},
+  }}};
+}
+
 } // namespace yacsl::math
