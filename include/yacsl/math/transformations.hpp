@@ -5,6 +5,15 @@
 
 namespace yacsl::math {
 
+template <typename T> constexpr Mat4<T> identity() noexcept {
+  return {{{
+      {1, 0, 0, 0},
+      {0, 1, 0, 0},
+      {0, 0, 1, 0},
+      {0, 0, 0, 1},
+  }}};
+}
+
 template <typename T> constexpr Mat4<T> translate(Vec3<T> motion) noexcept {
   return {{{
       {1, 0, 0, motion[0]},
