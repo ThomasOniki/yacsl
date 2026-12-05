@@ -211,8 +211,8 @@ void pad_integral(containers::String& buf, T value,
   }
 }
 
-template <containers::NTTPString Charset, containers::NTTPString Prefix = "",
-          meta::SignedIntegral T>
+template <containers::NTTPString Charset = "0123456789",
+          containers::NTTPString Prefix  = "", meta::SignedIntegral T>
 void pad_integral(containers::String& buf, T value,
                   PaddingOptions opts) noexcept {
   if (value >= 0) {

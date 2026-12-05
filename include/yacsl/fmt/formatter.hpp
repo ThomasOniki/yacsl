@@ -7,6 +7,7 @@
 #include "yacsl/fmt/format_string_parser.hpp"
 #include "yacsl/fmt/itoa.hpp"
 #include "yacsl/fmt/padding.hpp"
+#include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/allocator_type.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/meta/concepts.hpp"
@@ -241,6 +242,9 @@ public:
     self.align_ = parser.check_align(FormatStringParser::Align::Right);
     self.sign_  = parser.check_sign();
     self.width_ = parser.check_width();
+    if (parser.skip('.')) {
+      self.precision_ = parser.check_width();
+    }
     if (parser.skip('f')) {
       self.type_ = Type::General;
     } else if (parser.skip('e')) {
@@ -253,7 +257,26 @@ public:
   }
 
   void format(this Formatter const& self, containers::String& buf,
-              T value) noexcept;
+              T value) noexcept {
+    if (self.align_ == FormatStringParser::Align::Right) {
+      pad_integral(buf, static_cast<i64>(value),
+                   {
+                       .width = self.width_ -
+                                math::min(self.precision_ + 1, self.width_),
+                       .fill  = self.fill_,
+                       .align = self.align_,
+                   });
+      buf.append('.');
+      auto pow10 = math::pow10<T>(self.precision_);
+      pad_integral(buf,
+                   static_cast<i64>(value * pow10) % static_cast<i64>(pow10),
+                   {
+                       .width = self.precision_,
+                       .fill  = '0',
+                       .align = FormatStringParser::Align::Right,
+                   });
+    }
+  }
 
 private:
   enum class Type : u8 {

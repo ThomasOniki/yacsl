@@ -114,6 +114,12 @@ static void test_logging() {
               "\x17\0abcde\n\t");
   check(R"([PANIC] debug char: '\n', debug string: "\x17\0abcde\n\t")");
 
+  log_to_file(Info, "floats: {}, {}", 10.05, 42.42F);
+  check("[INFO] floats: 10.05, 42.42");
+
+  log_to_file(Info, "with padding: {10.5}, {*>10.5}", 10.05, 42.42F);
+  check("[INFO] with padding:   10.05000, **42.42000");
+
   {
     int var = 0;
     log_to_file(Info, "pointer: {}", &var);
