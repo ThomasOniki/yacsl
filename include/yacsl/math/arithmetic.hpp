@@ -1,8 +1,6 @@
 #pragma once
 
-#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/meta/concepts.hpp"
-#include "yacsl/meta/pack.hpp"
 #include "yacsl/type_aliases.hpp"
 
 #ifdef YACSL_COMPILER_MSVC
@@ -12,7 +10,7 @@
 
 namespace yacsl::math {
 
-template <meta::Integral T> constexpr T pow10(u32 exp) noexcept {
+template <typename T> constexpr T pow10(u32 exp) noexcept {
   T ret = 1;
   for (u32 i = 0; i < exp; ++i) {
     ret = static_cast<T>(ret * 10);
@@ -20,16 +18,14 @@ template <meta::Integral T> constexpr T pow10(u32 exp) noexcept {
   return ret;
 }
 
-template <meta::Integral T> constexpr T pow2(u32 exp) noexcept {
-  return 1U << exp;
-}
-template <meta::Integral T> constexpr T pow4(u32 exp) noexcept {
+template <typename T> constexpr T pow2(u32 exp) noexcept { return 1U << exp; }
+template <typename T> constexpr T pow4(u32 exp) noexcept {
   return 1U << 2 * exp;
 }
-template <meta::Integral T> constexpr T pow8(u32 exp) noexcept {
+template <typename T> constexpr T pow8(u32 exp) noexcept {
   return 1U << 3 * exp;
 }
-template <meta::Integral T> constexpr T pow16(u32 exp) noexcept {
+template <typename T> constexpr T pow16(u32 exp) noexcept {
   return 1U << 4 * exp;
 }
 
