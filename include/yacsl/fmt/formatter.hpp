@@ -268,13 +268,14 @@ public:
                    });
       buf.append('.');
       auto pow10 = math::pow10<T>(self.precision_);
-      pad_integral(buf,
-                   static_cast<i64>(value * pow10) % static_cast<i64>(pow10),
-                   {
-                       .width = self.precision_,
-                       .fill  = '0',
-                       .align = FormatStringParser::Align::Right,
-                   });
+      pad_integral(
+          buf,
+          math::abs(static_cast<i64>(value * pow10) % static_cast<i64>(pow10)),
+          {
+              .width = self.precision_,
+              .fill  = '0',
+              .align = FormatStringParser::Align::Right,
+          });
     }
   }
 
