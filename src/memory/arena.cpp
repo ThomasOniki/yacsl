@@ -26,7 +26,7 @@ void Arena::reserve(this Arena& self, usize capacity) noexcept {
       .last_begin = self.begin_,
       .last_end   = self.end_,
   };
-  self.begin_ = reinterpret_cast<uptr>(malloc(capacity));
+  self.begin_ = reinterpret_cast<uptr>(malloc(capacity + sizeof(Metadata)));
   self.end_   = self.begin_ + capacity;
   self.ptr_   = self.begin_ + sizeof(Metadata);
 
