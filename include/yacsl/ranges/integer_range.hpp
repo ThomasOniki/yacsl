@@ -62,10 +62,14 @@ public:
     return Iterator(self.end_);
   }
 
+  [[nodiscard]] constexpr T len(this IntegerRange self) noexcept {
+    return Reversed ? self.begin_ - self.end_ : self.end_ - self.begin_;
+  }
+
   [[nodiscard]] constexpr IntegerRange<T, true>
   range(this IntegerRange self) noexcept {
     if constexpr (Reversed) {
-      return IntegerRange<T, false>{self.end_ - 1, self.begin_ + 1};
+      return IntegerRange<T, false>{self.end_ + 1, self.begin_ + 1};
     }
     return self;
   }
@@ -74,7 +78,7 @@ public:
     if constexpr (Reversed) {
       return self;
     }
-    return IntegerRange<T, true>{self.end_ - 1, self.begin_ + 1};
+    return IntegerRange<T, true>{self.end_ - 1, self.begin_ - 1};
   }
 
 private:
