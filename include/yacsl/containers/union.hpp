@@ -109,6 +109,20 @@ public:
     return self;
   }
 
+  template <typename T>
+  constexpr Union& operator=(this Union& self, T&& value) noexcept
+    requires(... || meta::SameAs<meta::RemoveCVRef<T>, Ts>)
+  {
+    self.emplace<meta::RemoveCVRef<T>>(memory::forward<T>(value));
+    return self;
+  }
+
+  constexpr Union& operator=(this Union& self, utils::Nil /*nil*/) noexcept {
+    self.visit([]<typename T>(T const& value) { value.~T(); });
+    self.index_ = meta::Limits<IndexMemberType>::MAX;
+    return self;
+  }
+
   [[nodiscard]] constexpr usize index(this Union const& self) noexcept {
     return self.index_;
   }
@@ -229,8 +243,7 @@ private:
       StackArray<u8, math::max(sizeof(Ts)...)> bytes_;
   using IndexMemberType =
       meta::Conditional<sizeof...(Ts) <= meta::Limits<u8>::MAX, u8, usize>;
-  IndexMemberType index_ =
-      static_cast<IndexMemberType>(meta::Limits<usize>::MAX);
+  IndexMemberType index_ = meta::Limits<IndexMemberType>::MAX;
 }; // namespace yacsl::containers
 
 } // namespace yacsl::containers

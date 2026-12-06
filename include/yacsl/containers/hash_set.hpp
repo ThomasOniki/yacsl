@@ -69,17 +69,17 @@ public:
     if (node.is_nil()) {
       return false;
     }
-    node.value_unchecked().template emplace<Tombstone>();
+    node.value_unchecked() = Tombstone{};
     --self.pair_count_;
     return true;
   }
   constexpr void remove(this HashSet& self, T const& key) noexcept {
     --self.pair_count_;
-    self.get_node(key).value().template emplace<Tombstone>();
+    self.get_node(key).value() = Tombstone{};
   }
   constexpr void remove_unchecked(this HashSet& self, T const& key) noexcept {
     --self.pair_count_;
-    self.get_node(key).value_unchecked().template emplace<Tombstone>();
+    self.get_node(key).value_unchecked() = Tombstone{};
   }
 
   constexpr SizeT capacity(this HashSet const& self) noexcept {
