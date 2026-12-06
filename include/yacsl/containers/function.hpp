@@ -2,7 +2,6 @@
 
 #include "yacsl/compiler/attributes.hpp"
 #include "yacsl/containers/stack_array.hpp"
-#include "yacsl/memory/alignment.hpp"
 #include "yacsl/memory/allocator_type.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
@@ -53,11 +52,19 @@ Function<Ret(Args...), BufSz, A>::Function(auto&& func) {
   using Func = meta::RemoveReference<decltype(func)>;
 
   if constexpr (sizeof(Func) > sizeof(u8) * BufSz || alignof(Func) > 8) {
-    data_ = allocator_.allocate(sizeof(Func), memory::align_of<Func>).data();
+    data_ = allocator_
+                .allocate({
+                    .size  = sizeof(Func),
+                    .align = alignof(Func),
+                })
+                .data;
 
     cleanup_ = [](void* data, A& alloc) {
       static_cast<Func*>(data)->~Func();
-      alloc.deallocate({static_cast<u8*>(data), sizeof(Func)});
+      alloc.deallocate({
+          .data   = data,
+          .layout = {.size = sizeof(Func), .align = alignof(Func)},
+      });
     };
   } else {
     cleanup_ = [](void* data, A& /*allocator*/) {

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "yacsl/containers/nttp_string.hpp"
-#include "yacsl/memory/alignment.hpp"
 #include "yacsl/memory/allocator_type.hpp"
+#include "yacsl/memory/raw_memory.hpp"
 
 namespace yacsl::memory {
 
@@ -24,18 +24,17 @@ public:
     return instance;
   }
 
-  [[nodiscard]] auto allocate(this SingletonAllocator /*self*/, SizeT size,
-                              Alignment align) noexcept {
-    return get().allocate(size, align);
+  [[nodiscard]] auto allocate(this SingletonAllocator /*self*/,
+                              RawMemory<SizeT>::Layout layout) noexcept {
+    return get().allocate(layout);
   }
   void deallocate(this SingletonAllocator /*self*/,
-                  ranges::Slice<u8, SizeT> mem) noexcept {
+                  RawMemory<SizeT> mem) noexcept {
     get().deallocate(mem);
   }
-  auto reallocate_nocopy(this SingletonAllocator /*self*/,
-                         ranges::Slice<u8, SizeT> mem, SizeT new_size,
-                         Alignment align) {
-    return get().reallocate_nocopy(mem, new_size, align);
+  auto reallocate_nocopy(this SingletonAllocator /*self*/, RawMemory<SizeT> mem,
+                         SizeT new_size) {
+    return get().reallocate_nocopy(mem, new_size);
   }
 
   [[nodiscard]] constexpr bool operator==(this SingletonAllocator /*self*/,

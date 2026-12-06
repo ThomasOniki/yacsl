@@ -2,7 +2,6 @@
 
 #include "yacsl/compiler/attributes.hpp"
 #include "yacsl/containers/stack_array_storage.hpp"
-#include "yacsl/memory/alignment.hpp"
 #include "yacsl/memory/allocator_type.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
@@ -360,8 +359,8 @@ Vector<T, N, A, SizeT>::operator=(this Vector& self YACSL_LIFETIMEBOUND,
     other.clear();
     if (N == 0 || other.data_ != other.fixed_buffer_.data()) {
       self.allocator_.deallocate({
-          reinterpret_cast<u8*>(other.data_),
-          other.capacity_ * sizeof(T),
+          .data   = reinterpret_cast<u8*>(other.data_),
+          .layout = {.size = other.capacity_ * sizeof(T), .align = alignof(T)},
       });
     }
   } else if (N > 0 && other.data_ == other.fixed_buffer_.data()) {
@@ -422,11 +421,11 @@ template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 void Vector<T, N, A, SizeT>::maybe_alloc(this Vector& self, SizeT count) {
   if (N == 0 || count > static_cast<SizeT>(N)) {
     self.capacity_ = count;
-    self.data_     = reinterpret_cast<T*>(
-        self.allocator_
-            .allocate(static_cast<A::SizeT>(self.capacity_ * sizeof(T)),
-                      memory::align_of<T>)
-            .data());
+    self.data_ = static_cast<T*>(self.allocator_
+                                     .allocate({.size = static_cast<A::SizeT>(
+                                                    self.capacity_ * sizeof(T)),
+                                                .align = alignof(T)})
+                                     .data);
   }
 }
 
@@ -435,8 +434,12 @@ void Vector<T, N, A, SizeT>::free(this Vector& self) {
   self.clear();
   if (N == 0 || self.data_ != self.fixed_buffer_.data()) {
     self.allocator_.deallocate({
-        reinterpret_cast<u8*>(self.data_),
-        static_cast<A::SizeT>(self.capacity_) * sizeof(T),
+        .data = self.data_,
+        .layout =
+            {
+                .size  = static_cast<A::SizeT>(self.capacity_) * sizeof(T),
+                .align = alignof(T),
+            },
     });
   }
   self.data_     = self.fixed_buffer_.data();
@@ -449,9 +452,9 @@ void Vector<T, N, A, SizeT>::definitely_reserve(this Vector& self,
   T* old_data = self.data_;
   self.data_  = reinterpret_cast<T*>(
       self.allocator_
-          .allocate(static_cast<A::SizeT>(capacity) * sizeof(T),
-                    memory::align_of<T>)
-          .data());
+          .allocate({.size  = static_cast<A::SizeT>(capacity) * sizeof(T),
+                     .align = alignof(T)})
+          .data);
   self.move(old_data);
 
   for (SizeT i = 0; i < self.len_; ++i) {
@@ -461,14 +464,19 @@ void Vector<T, N, A, SizeT>::definitely_reserve(this Vector& self,
   if constexpr (N > 0) {
     if (old_data != self.fixed_buffer_.data()) {
       self.allocator_.deallocate({
-          reinterpret_cast<u8*>(old_data),
-          static_cast<A::SizeT>(self.capacity_) * sizeof(T),
+          .data   = old_data,
+          .layout = {.size  = static_cast<A::SizeT>(self.capacity_) * sizeof(T),
+                     .align = alignof(T)},
       });
     }
   } else {
     self.allocator_.deallocate({
-        reinterpret_cast<u8*>(old_data),
-        static_cast<A::SizeT>(self.capacity_) * sizeof(T),
+        .data = old_data,
+        .layout =
+            {
+                .size  = static_cast<A::SizeT>(self.capacity_) * sizeof(T),
+                .align = alignof(T),
+            },
     });
   }
   self.capacity_ = capacity;

@@ -3,9 +3,10 @@
 #include "yacsl/compiler/attributes.hpp"
 #include "yacsl/compiler/pragmas.hpp"
 #include "yacsl/containers/stack_array.hpp"
-#include "yacsl/memory/alignment.hpp"
 #include "yacsl/memory/lifetimes.hpp"
+#include "yacsl/memory/raw_memory.hpp"
 #include "yacsl/testing/run.hpp"
+#include "yacsl/type_aliases.hpp"
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -186,47 +187,47 @@ struct TestAllocator {
     return ALWAYS_RETURN_EQUAL || &self == &other;
   }
 
-  yacsl::ranges::Slice<yacsl::u8, SizeT>
-  allocate(this TestAllocator& /*self*/, SizeT size,
-           yacsl::memory::Alignment align) noexcept {
+  yacsl::memory::RawMemory<SizeT>
+  allocate(this TestAllocator& /*self*/,
+           yacsl::memory::RawMemory<SizeT>::Layout layout) noexcept {
 #ifdef _WIN32
     void* ret = _aligned_malloc(static_cast<size_t>(align), size);
 #else
-    void* ret = aligned_alloc(static_cast<size_t>(align), size);
+    void* ret = aligned_alloc(layout.align, layout.size);
 #endif
     dynarray_remove(freed, ret);
     dynarray_insert(allocated, ret);
-    LOGS.printf_to("allocated %zu bytes\n", size);
+    LOGS.printf_to("allocated %zu bytes\n", layout.size);
     PTR_LOGS.push(ret);
     return {
-        static_cast<yacsl::u8*>(ret),
-        size,
+        .data   = static_cast<yacsl::u8*>(ret),
+        .layout = layout,
     };
   }
 
   void deallocate(this TestAllocator& /*self*/,
-                  yacsl::ranges::Slice<yacsl::u8, SizeT> mem) noexcept {
-    if (mem.data() != nullptr) {
-      EXPECT(!dynarray_has(freed, mem.data()), "double free\n");
-      EXPECT(dynarray_has(allocated, mem.data()),
+                  yacsl::memory::RawMemory<SizeT> mem) noexcept {
+    if (mem.data != nullptr) {
+      EXPECT(!dynarray_has(freed, mem.data), "double free\n");
+      EXPECT(dynarray_has(allocated, mem.data),
              "Tried to free unallocated pointer.\n");
-      dynarray_insert(freed, mem.data());
+      dynarray_insert(freed, mem.data);
 
 #ifdef _WIN32
       _aligned_free(mem.data());
 #else
-      free(mem.data());
+      free(mem.data);
 #endif
     }
-    LOGS.printf_to("deallocated %zu bytes\n", mem.len());
-    PTR_LOGS.push(mem.data());
+    LOGS.printf_to("deallocated %zu bytes\n", mem.layout.size);
+    PTR_LOGS.push(mem.data);
   }
 
-  yacsl::ranges::Slice<yacsl::u8, SizeT>
-  reallocate_nocopy(this TestAllocator& self,
-                    yacsl::ranges::Slice<yacsl::u8, SizeT> /*mem*/,
-                    SizeT new_size, yacsl::memory::Alignment align) {
-    return self.allocate(new_size, align);
+  yacsl::memory::RawMemory<SizeT>
+  reallocate_nocopy(this TestAllocator&             self,
+                    yacsl::memory::RawMemory<SizeT> mem,
+                    yacsl::usize                    new_size) {
+    return self.allocate({.size = new_size, .align = mem.layout.align});
   }
 
   static constexpr bool dynarray_has(DynamicArray<void*> const& arr,

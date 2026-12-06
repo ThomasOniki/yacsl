@@ -3,8 +3,8 @@
 #include "yacsl/compiler/attributes.hpp"
 #include "yacsl/compiler/export.hpp"
 #include "yacsl/math/arithmetic.hpp"
-#include "yacsl/memory/alignment.hpp"
 #include "yacsl/memory/lifetimes.hpp"
+#include "yacsl/memory/raw_memory.hpp"
 #include "yacsl/memory/singleton_allocator.hpp"
 #include "yacsl/meta/concepts.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -53,44 +53,49 @@ public:
   [[nodiscard]] ranges::Slice<T, SizeT> push_array(this Arena& self,
                                                    SizeT       count);
 
-  [[nodiscard]] ranges::Slice<u8, SizeT> allocate(this Arena& self, SizeT size,
-                                                  Alignment align) noexcept {
-    auto const u_align = static_cast<usize>(align);
+  [[nodiscard]] RawMemory<SizeT>
+  allocate(this Arena& self, RawMemory<SizeT>::Layout layout) noexcept {
+    auto const u_align = static_cast<usize>(layout.align);
     uptr       top     = reinterpret_cast<uptr>(self.ptr_);
     top                = math::round_up_to_multiple(top, u_align);
     uptr ret           = top;
-    top += size;
+    top += layout.size;
 
     if (top > reinterpret_cast<uptr>(self.end_)) [[unlikely]] {
-      self.reserve(static_cast<usize>(self.end_ - self.begin_) * 2 + size);
+      self.reserve(static_cast<usize>(self.end_ - self.begin_) * 2 +
+                   layout.size);
 
       top = reinterpret_cast<uptr>(self.ptr_);
       top = math::round_up_to_multiple(top, u_align);
       ret = top;
-      top += size;
+      top += layout.size;
     }
 
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
     self.ptr_ = reinterpret_cast<u8*>(top);
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    return {reinterpret_cast<u8*>(ret), size};
+    return {.data = reinterpret_cast<void*>(ret), .layout = layout};
   }
 
-  void deallocate(this Arena& self, ranges::Slice<u8, SizeT> data) noexcept {
-    if (data.end() == self.ptr_) {
-      self.ptr_ = data.begin();
+  void deallocate(this Arena& self, RawMemory<SizeT> mem) noexcept {
+    if (static_cast<u8*>(mem.data) + mem.layout.size == self.ptr_) {
+      self.ptr_ = static_cast<u8*>(mem.data);
     }
   }
 
-  [[nodiscard]] ranges::Slice<u8, SizeT>
-  reallocate_nocopy(this Arena& self, ranges::Slice<u8, SizeT> data,
-                    SizeT new_size, Alignment align) noexcept {
-    u8* new_ptr = self.ptr_ + new_size - data.len();
-    if (data.end() == self.ptr_ && new_ptr <= self.end_) {
+  [[nodiscard]] RawMemory<SizeT> reallocate_nocopy(this Arena&      self,
+                                                   RawMemory<SizeT> mem,
+                                                   SizeT new_size) noexcept {
+    u8* new_ptr = self.ptr_ + new_size - mem.layout.size;
+    if (static_cast<u8*>(mem.data) + mem.layout.size == self.ptr_ &&
+        new_ptr <= self.end_) {
       self.ptr_ = new_ptr;
-      return {data.data(), new_size};
+      return {
+          .data   = mem.data,
+          .layout = {.size = new_size, .align = mem.layout.align},
+      };
     }
-    return self.allocate(new_size, align);
+    return self.allocate({.size = new_size, .align = mem.layout.align});
   }
 
   [[nodiscard]] constexpr bool operator==(this Arena const& self,
@@ -134,8 +139,8 @@ template <meta::TriviallyDestructible T, typename... Args>
 T& Arena::push(this Arena& self, Args&&... args) {
   // bytes has to be mutable to not cast away const in the reinterpret_cast
   // NOLINTNEXTLINE(misc-const-correctness)
-  auto bytes = self.allocate(sizeof(T), memory::align_of<T>);
-  return *memory::construct_at(reinterpret_cast<T*>(bytes.data()),
+  auto bytes = self.allocate({.size = sizeof(T), .align = alignof(T)});
+  return *memory::construct_at(static_cast<T*>(bytes.data),
                                memory::forward<Args>(args)...);
 }
 
@@ -144,8 +149,8 @@ ranges::Slice<T, Arena::SizeT> Arena::push_array(this Arena& self,
                                                  SizeT       count) {
   // bytes has to be mutable to not cast away const in the reinterpret_cast
   // NOLINTNEXTLINE(misc-const-correctness)
-  auto  bytes     = self.allocate(sizeof(T) * count, memory::align_of<T>);
-  auto* allocated = reinterpret_cast<T*>(bytes.data());
+  auto  bytes = self.allocate({.size = sizeof(T) * count, .align = alignof(T)});
+  auto* allocated = reinterpret_cast<T*>(bytes.data);
 
   for (SizeT i = 0; i < count; ++i) {
     memory::construct_at(allocated + i);
