@@ -98,18 +98,21 @@ static void test_remove() {
   map.insert(Key("removed key1"), "removed value1");
   map.insert(Key("removed key2"), "removed value2");
   map.insert(Key("longer key"), "value3");
-  map.remove(Key("removed key1"));
-  map.remove_unchecked(Key("removed key2"));
+  EXPECT(map.remove(Key("removed key1")) ==
+         SMFTracker("removed value1 (moved)"));
+  EXPECT(map.remove_unchecked(Key("removed key2")) ==
+         SMFTracker("removed value2 (moved)"));
   clear_logs();
 
-  EXPECT(!map.try_remove(Key("key that never existed")));
+  EXPECT(map.try_remove(Key("key that never existed")).is_nil());
 
   auto opt = map.get_option(Key("key1"));
   EXPECT(opt.is_value() && opt.value_unchecked() == SMFTracker("value1"));
-  EXPECT(map.try_remove(Key("key1")));
+  auto removedopt = map.try_remove(Key("key1"));
+  EXPECT(removedopt.is_value() &&
+         removedopt.value_unchecked() == SMFTracker("value1 (moved) (moved)"));
   EXPECT(map.get_option(Key("key1")).is_nil());
-  EXPECT(!map.try_remove(Key("key1")));
-  EXPECT(map.get_option(Key("key1")).is_nil());
+  EXPECT(map.try_remove(Key("key1")).is_nil());
 
   EXPECT(map.get_option(Key("removed key1")).is_nil());
   EXPECT(map.get_option(Key("removed key2")).is_nil());

@@ -64,22 +64,30 @@ public:
         .value_unchecked();
   }
 
-  constexpr bool try_remove(this HashMap& self, K const& key) noexcept {
-    Option<Node&> node = self.get_node(key);
-    if (node.is_nil()) {
-      return false;
+  constexpr Option<V> try_remove(this HashMap& self, K const& key) noexcept {
+    Option<Node&> nodeopt = self.get_node(key);
+    if (nodeopt.is_nil() || !nodeopt.value_unchecked().template is_a<Pair>()) {
+      return utils::NIL;
     }
-    node.value_unchecked().template emplace<Tombstone>();
+    Node& node    = nodeopt.value_unchecked();
+    V     removed = memory::move(node.template get_unchecked<Pair>().value);
+    node          = Tombstone{};
     --self.pair_count_;
-    return true;
+    return removed;
   }
-  constexpr void remove(this HashMap& self, K const& key) noexcept {
+  constexpr V remove(this HashMap& self, K const& key) noexcept {
+    Node& node    = self.get_node(key).value();
+    V     removed = memory::move(node.template get<Pair>().value);
+    node          = Tombstone{};
     --self.pair_count_;
-    self.get_node(key).value().template emplace<Tombstone>();
+    return removed;
   }
-  constexpr void remove_unchecked(this HashMap& self, K const& key) noexcept {
+  constexpr V remove_unchecked(this HashMap& self, K const& key) noexcept {
+    Node& node    = self.get_node(key).value_unchecked();
+    V     removed = memory::move(node.template get<Pair>().value);
+    node          = Tombstone{};
     --self.pair_count_;
-    self.get_node(key).value_unchecked().template emplace<Tombstone>();
+    return removed;
   }
 
   constexpr SizeT capacity(this HashMap const& self) noexcept {
@@ -150,7 +158,7 @@ private:
   using Nodes     = Vector<Node, N, A, SizeT>;
 
   template <typename Self>
-  constexpr Option<meta::CopyCVRef<Self, Node>>
+  constexpr Option<meta::CopyCVRef<Self&&, Node>>
   // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
   get_node(this Self&& self, K const& key) noexcept {
     auto const start_index =
