@@ -227,7 +227,7 @@ static void test_move() {
 
 static void test_eq_op() {
   yacsl::containers::Union<A, B> test1 = yacsl::utils::NIL;
-  auto test2 = yacsl::containers::Union<A, B>::create<A>(2);
+  auto                           test2 = A(2);
   EXPECT(test1 != test2);
   test1.emplace<A>(1);
   EXPECT(test1 != test2);

@@ -24,6 +24,13 @@ class Union {
 public:
   constexpr Union(utils::Nil /*nil*/) noexcept {}
 
+  template <typename T>
+  constexpr Union(T&& value) noexcept
+    requires(... || meta::SameAs<meta::RemoveCVRef<T>, Ts>)
+  {
+    emplace<meta::RemoveCVRef<T>>(memory::forward<T>(value));
+  }
+
   template <usize I, typename... Args>
   constexpr auto& emplace(this Union& self, Args&&... args) noexcept {
     self.visit([&]<typename T>(T const& value) { value.~T(); });
