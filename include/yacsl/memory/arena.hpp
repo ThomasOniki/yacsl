@@ -86,10 +86,11 @@ public:
   [[nodiscard]] RawMemory<SizeT> reallocate_nocopy(this Arena&      self,
                                                    RawMemory<SizeT> mem,
                                                    SizeT new_size) noexcept {
-    u8* new_ptr = self.ptr_ + new_size - mem.layout.size;
+    auto const new_ptr =
+        reinterpret_cast<uptr>(self.ptr_) + new_size - mem.layout.size;
     if (static_cast<u8*>(mem.data) + mem.layout.size == self.ptr_ &&
-        new_ptr <= self.end_) {
-      self.ptr_ = new_ptr;
+        new_ptr <= reinterpret_cast<uptr>(self.end_)) {
+      self.ptr_ = reinterpret_cast<u8*>(new_ptr);
       return {
           .data   = mem.data,
           .layout = {.size = new_size, .align = mem.layout.align},
