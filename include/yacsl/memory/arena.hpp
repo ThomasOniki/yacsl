@@ -33,7 +33,7 @@ public:
   Arena(Arena&& other) noexcept
       : begin_(other.begin_), end_(other.end_), ptr_(other.ptr_),
         initial_capacity_(other.initial_capacity_) {
-    other.begin_ = other.end_ = other.ptr_ = nullptr;
+    other.begin_ = other.end_ = other.ptr_ = 0;
   }
   Arena& operator=(this Arena& self YACSL_LIFETIMEBOUND,
                    Arena&&          other) noexcept {
@@ -41,7 +41,7 @@ public:
     self.end_              = other.end_;
     self.ptr_              = other.ptr_;
     self.initial_capacity_ = other.initial_capacity_;
-    other.begin_ = other.end_ = other.ptr_ = nullptr;
+    other.begin_ = other.end_ = other.ptr_ = 0;
     return self;
   }
 
@@ -56,41 +56,40 @@ public:
   [[nodiscard]] RawMemory<SizeT>
   allocate(this Arena& self, RawMemory<SizeT>::Layout layout) noexcept {
     auto const u_align = static_cast<usize>(layout.align);
-    uptr       top     = reinterpret_cast<uptr>(self.ptr_);
+    uptr       top     = self.ptr_;
     top                = math::round_up_to_multiple(top, u_align);
     uptr ret           = top;
     top += layout.size;
 
-    if (top > reinterpret_cast<uptr>(self.end_)) [[unlikely]] {
+    if (top > self.end_) [[unlikely]] {
       self.reserve(static_cast<usize>(self.end_ - self.begin_) * 2 +
                    layout.size);
 
-      top = reinterpret_cast<uptr>(self.ptr_);
+      top = self.ptr_;
       top = math::round_up_to_multiple(top, u_align);
       ret = top;
       top += layout.size;
     }
 
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    self.ptr_ = reinterpret_cast<u8*>(top);
+    self.ptr_ = top;
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
     return {.data = reinterpret_cast<void*>(ret), .layout = layout};
   }
 
   void deallocate(this Arena& self, RawMemory<SizeT> mem) noexcept {
-    if (static_cast<u8*>(mem.data) + mem.layout.size == self.ptr_) {
-      self.ptr_ = static_cast<u8*>(mem.data);
+    if (reinterpret_cast<uptr>(mem.data) + mem.layout.size == self.ptr_) {
+      self.ptr_ = reinterpret_cast<uptr>(mem.data);
     }
   }
 
   [[nodiscard]] RawMemory<SizeT> reallocate_nocopy(this Arena&      self,
                                                    RawMemory<SizeT> mem,
                                                    SizeT new_size) noexcept {
-    auto const new_ptr =
-        reinterpret_cast<uptr>(self.ptr_) + new_size - mem.layout.size;
-    if (static_cast<u8*>(mem.data) + mem.layout.size == self.ptr_ &&
-        new_ptr <= reinterpret_cast<uptr>(self.end_)) {
-      self.ptr_ = reinterpret_cast<u8*>(new_ptr);
+    auto const new_ptr = self.ptr_ + new_size - mem.layout.size;
+    if (reinterpret_cast<uptr>(mem.data) + mem.layout.size == self.ptr_ &&
+        new_ptr <= self.end_) {
+      self.ptr_ = new_ptr;
       return {
           .data   = mem.data,
           .layout = {.size = new_size, .align = mem.layout.align},
@@ -117,7 +116,7 @@ public:
 
   private:
     Arena& arena_;
-    u8*    ptr_;
+    uptr   ptr_;
   };
 
 private:
@@ -125,9 +124,9 @@ private:
   void free_all(this Arena& self) noexcept YACSL_API;
 
 private:
-  u8*   begin_            = nullptr;
-  u8*   end_              = nullptr;
-  u8*   ptr_              = nullptr;
+  uptr  begin_            = 0;
+  uptr  end_              = 0;
+  uptr  ptr_              = 0;
   usize initial_capacity_ = 64 * utils::KiB;
 };
 
