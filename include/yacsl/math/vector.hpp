@@ -41,6 +41,20 @@ public:
     return ret;
   }
 
+  [[nodiscard]] constexpr Vector& operator/=(this Vector& self,
+                                             T            scalar) noexcept {
+    for (usize i = 0; i < N; ++i) {
+      self.data_[i] /= scalar;
+    }
+    return self;
+  }
+  [[nodiscard]] constexpr Vector operator/(this Vector const& self,
+                                           T                  scalar) noexcept {
+    Vector ret = self;
+    ret /= scalar;
+    return ret;
+  }
+
   template <typename Self> auto slice(this Self&& self) noexcept {
     return memory::forward<Self>(self).data_.slice();
   }
