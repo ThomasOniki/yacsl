@@ -77,6 +77,13 @@ public:
     return memory::forward<Self>(self).data_.bytes();
   }
 
+  template <typename Self> auto begin(this Self&& self) noexcept {
+    return memory::forward<Self>(self).data_.begin();
+  }
+  template <typename Self> auto end(this Self&& self) noexcept {
+    return memory::forward<Self>(self).data_.end();
+  }
+
   [[nodiscard]] constexpr bool operator==(this Vector const&,
                                           Vector const&) noexcept = default;
 
