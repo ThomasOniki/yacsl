@@ -66,6 +66,16 @@ public:
   [[nodiscard]] constexpr bool operator==(this Vector const&,
                                           Vector const&) noexcept = default;
 
+  template <typename U, typename SizeU>
+  explicit constexpr
+  operator Vector<U, N, SizeU>(this Vector const& self) noexcept {
+    Vector<U, N, SizeU> ret = {};
+    for (SizeT i = 0; i < N; ++i) {
+      ret.data_[i] = static_cast<U>(self.data_[i]);
+    }
+    return ret;
+  }
+
 public:
   containers::StackArray<T, N, SizeT> data_;
 };
