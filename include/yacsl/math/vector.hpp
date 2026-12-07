@@ -27,8 +27,7 @@ public:
     }
   }
 
-  [[nodiscard]] constexpr Vector& operator*=(this Vector& self,
-                                             T            scalar) noexcept {
+  constexpr Vector& operator*=(this Vector& self, T scalar) noexcept {
     for (usize i = 0; i < N; ++i) {
       self.data_[i] *= scalar;
     }
@@ -41,8 +40,7 @@ public:
     return ret;
   }
 
-  [[nodiscard]] constexpr Vector& operator/=(this Vector& self,
-                                             T            scalar) noexcept {
+  constexpr Vector& operator/=(this Vector& self, T scalar) noexcept {
     for (usize i = 0; i < N; ++i) {
       self.data_[i] /= scalar;
     }
