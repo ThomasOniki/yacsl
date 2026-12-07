@@ -53,6 +53,20 @@ public:
     return ret;
   }
 
+  [[nodiscard]] constexpr Vector& operator+=(this Vector&  self,
+                                             Vector const& other) noexcept {
+    for (SizeT i = 0; i < N; ++i) {
+      self.data_[i] += other.data_[i];
+    }
+    return self;
+  }
+  [[nodiscard]] constexpr Vector operator+(this Vector const& self,
+                                           Vector const&      other) noexcept {
+    Vector ret = self;
+    ret += other;
+    return ret;
+  }
+
   template <typename Self> auto slice(this Self&& self) noexcept {
     return memory::forward<Self>(self).data_.slice();
   }
