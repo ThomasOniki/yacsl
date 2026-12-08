@@ -53,8 +53,8 @@ public:
     return ret;
   }
 
-  [[nodiscard]] constexpr Vector& operator+=(this Vector&  self,
-                                             Vector const& other) noexcept {
+  constexpr Vector& operator+=(this Vector&  self,
+                               Vector const& other) noexcept {
     for (SizeT i = 0; i < N; ++i) {
       self.data_[i] += other.data_[i];
     }
@@ -67,8 +67,8 @@ public:
     return ret;
   }
 
-  [[nodiscard]] constexpr Vector& operator-=(this Vector&  self,
-                                             Vector const& other) noexcept {
+  constexpr Vector& operator-=(this Vector&  self,
+                               Vector const& other) noexcept {
     for (SizeT i = 0; i < N; ++i) {
       self.data_[i] -= other.data_[i];
     }
