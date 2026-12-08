@@ -156,17 +156,13 @@ public:
 
   template <typename Self>
   [[nodiscard]] constexpr meta::CopyCV<Self, T>*
-  begin(this Self&& /*self*/, debug::SourceLocation location =
-                                  debug::SourceLocation::current()) noexcept {
-    debug::detail::extern_panic("Cannot index zero-length StackArray!\n",
-                                location);
+  begin(this Self&& /*self*/) noexcept {
+    return nullptr;
   }
   template <typename Self>
   [[nodiscard]] constexpr meta::CopyCV<Self, T>*
-  end(this Self&& /*self */, debug::SourceLocation location =
-                                 debug::SourceLocation::current()) noexcept {
-    debug::detail::extern_panic("Cannot index zero-length StackArray!\n",
-                                location);
+  end(this Self&& /*self */) noexcept {
+    return nullptr;
   }
   template <usize I, typename Self>
   [[nodiscard]] constexpr auto&&
