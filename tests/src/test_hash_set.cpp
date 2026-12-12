@@ -10,7 +10,8 @@ using yacsl::containers::HashSet;
 
 namespace {
 struct Key {
-  explicit Key(char const* name = "key") noexcept : tracker(name), name(name) {}
+  explicit Key(char const* name_init = "key") noexcept
+      : tracker(name_init), name(name_init) {}
   SMFTracker  tracker;
   char const* name;
 
