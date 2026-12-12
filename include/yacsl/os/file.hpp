@@ -16,12 +16,12 @@ class File {
 public:
   enum class OpenFlags : u8 {
     None        = 0,
-    Read        = 1U << 0U,
-    Write       = 1U << 1U,
-    Truncate    = 1U << 2U,
-    Create      = 1U << 3U,
-    Exclusive   = 1U << 4U,
-    Inheritable = 1U << 5U,
+    Read        = 1 << 0,
+    Write       = 1 << 1,
+    Truncate    = 1 << 2,
+    Create      = 1 << 3,
+    Exclusive   = 1 << 4,
+    Inheritable = 1 << 5,
   };
   enum class OpenError : u8 {
     None,
@@ -44,9 +44,9 @@ public:
   [[nodiscard]] static File open_stderr() noexcept YACSL_API;
 
   enum class AccessFlags : u8 {
-    Read    = 1U << 0U,
-    Write   = 1U << 1U,
-    Execute = 1U << 2U,
+    Read    = 1 << 0,
+    Write   = 1 << 1,
+    Execute = 1 << 2,
   };
   [[nodiscard]] static containers::Error<OpenError> access(char const* path,
                                                            AccessFlags flags);

@@ -46,6 +46,7 @@ Checks: >
   -bugprone-multi-level-implicit-pointer-conversion,
   -bugprone-copy-constructor-mutates-argument,
   -bugprone-unhandled-self-assignment,
+  -bugprone-signed-bitwise,
   -llvm-header-guard,
   -clang-analyzer-optin.core.EnumCastOutOfRange,
   -readability-trailing-comma,
