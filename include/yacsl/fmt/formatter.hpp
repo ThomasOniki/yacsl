@@ -66,7 +66,7 @@ public:
 
   void format(this Formatter const& self, containers::String& buf,
               T value) noexcept {
-    PaddingOptions const opts = {
+    PaddingOptions opts = {
         .width = self.width_,
         .fill  = self.fill_,
         .align = self.align_,
@@ -267,7 +267,7 @@ public:
                        .align = self.align_,
                    });
       buf.append('.');
-      auto pow10 = math::pow10<T>(self.precision_);
+      auto const pow10 = math::pow10<T>(self.precision_);
       pad_integral(
           buf,
           math::abs(static_cast<i64>(value * pow10) % static_cast<i64>(pow10)),
@@ -510,9 +510,9 @@ public:
   }
 
   void format(this Formatter& self, containers::String& buf, T value) noexcept {
-    auto const scalar = static_cast<UnderlyingType>(value);
+    auto       scalar = static_cast<UnderlyingType>(value);
     auto const u_val  = static_cast<meta::MakeUnsigned<UnderlyingType>>(value);
-    PaddingOptions const opts = {
+    PaddingOptions opts = {
         .width = self.width_,
         .fill  = self.fill_,
         .align = self.align_,

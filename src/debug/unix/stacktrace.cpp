@@ -5,8 +5,10 @@
 #include "yacsl/debug/stack_trace.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <dlfcn.h>
 #include <unwind.h>
+
+#define _BSD_SOURCE // NOLINT(bugprone-reserved-identifier)
+#include <dlfcn.h>
 
 namespace yacsl::debug {
 

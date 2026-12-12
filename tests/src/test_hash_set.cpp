@@ -1,4 +1,5 @@
 #include "test_utils.hpp"
+#include "yacsl/containers/hash.hpp"
 #include "yacsl/containers/hash_set.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/testing/run.hpp"
@@ -113,8 +114,7 @@ static void test_remove() {
 }
 
 static void test_iter() {
-  auto map    = HashSet<Key, 0, TestAllocator>(16);
-  auto value2 = SMFTracker("value2");
+  auto map = HashSet<Key, 0, TestAllocator>(16);
   map.insert(Key("key1"));
   map.insert(Key("key2"));
   map.insert(Key("longer key"));

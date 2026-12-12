@@ -28,7 +28,7 @@ YACSL_GCC_OR_CLANG_PRAGMA(GCC diagnostic ignored "-Wformat-zero-length")
 
 #define EXPECT(cond, ...)                                                      \
   do {                                                                         \
-    bool const _result = cond;                                                 \
+    bool _result = cond;                                                       \
     if (!_result) [[unlikely]] {                                               \
       yacsl::testing::fail_quietly();                                          \
       fprintf(stderr, "EXPECT(%s) failed at %s:%d\n", #cond, __FILE__,         \
@@ -110,7 +110,7 @@ struct DynamicCString {
     yacsl::containers::StackArray<char, 256> buf = {};
     va_list                                  vargs{};
     va_start(vargs, fmt);
-    auto const len =
+    auto len =
         static_cast<size_t>(vsnprintf(buf.data(), buf.len(), fmt, vargs));
     va_end(vargs);
 
@@ -207,6 +207,7 @@ struct TestAllocator {
 
   void deallocate(this TestAllocator& /*self*/,
                   yacsl::memory::RawMemory<SizeT> mem) noexcept {
+    PTR_LOGS.push(mem.data);
     if (mem.data != nullptr) {
       EXPECT(!dynarray_has(freed, mem.data), "double free\n");
       EXPECT(dynarray_has(allocated, mem.data),
@@ -220,7 +221,6 @@ struct TestAllocator {
 #endif
     }
     LOGS.printf_to("deallocated %zu bytes\n", mem.layout.size);
-    PTR_LOGS.push(mem.data);
   }
 
   yacsl::memory::RawMemory<SizeT>

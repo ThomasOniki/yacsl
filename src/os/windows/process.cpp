@@ -280,7 +280,7 @@ Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
                      CREATE_NEW_PROCESS_GROUP, nullptr,
                      opts.cwd.data() == nullptr ? nullptr : cwd.c_str(),
                      &state.info, &proc_info) == FALSE) [[unlikely]] {
-    DWORD const err = GetLastError();
+    DWORD err = GetLastError();
     if (err == ERROR_FILE_NOT_FOUND) {
       return SpawnError::NotFound;
     }

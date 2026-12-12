@@ -25,7 +25,7 @@ open_file_handle(char const* path, File::OpenFlags flags) {
   };
 
   bool const trunc  = strip_file_open_flag(&flags, File::OpenFlags::Truncate);
-  bool const create = strip_file_open_flag(&flags, File::OpenFlags::Create);
+  bool       create = strip_file_open_flag(&flags, File::OpenFlags::Create);
   bool const excl   = strip_file_open_flag(&flags, File::OpenFlags::Exclusive);
   DWORD      creation_disposition = 0;
 
@@ -50,7 +50,7 @@ open_file_handle(char const* path, File::OpenFlags flags) {
       &security_attr, creation_disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
 
   if (handle == INVALID_HANDLE_VALUE) {
-    DWORD const err = GetLastError();
+    DWORD err = GetLastError();
     switch (err) {
     case ERROR_FILE_NOT_FOUND:
       return File::OpenError::NotFound;

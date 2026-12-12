@@ -8,6 +8,8 @@
 #include <sanitizer/lsan_interface.h>
 #endif
 
+// NOLINTBEGIN(performance-no-int-to-ptr)
+
 namespace yacsl::memory {
 
 namespace {
@@ -22,7 +24,7 @@ void Arena::reserve(this Arena& self, usize capacity) noexcept {
     capacity = self.initial_capacity_;
   }
 
-  Metadata const metadata = {
+  Metadata metadata = {
       .last_begin = self.begin_,
       .last_end   = self.end_,
   };
@@ -40,7 +42,7 @@ void Arena::reserve(this Arena& self, usize capacity) noexcept {
 
 void Arena::free_all(this Arena& self) noexcept {
   while (self.begin_ != 0) {
-    Metadata const metadata = *reinterpret_cast<Metadata*>(self.begin_);
+    Metadata metadata = *reinterpret_cast<Metadata*>(self.begin_);
     ::free(reinterpret_cast<void*>(self.begin_));
     self.begin_ = metadata.last_begin;
   }
@@ -49,7 +51,7 @@ void Arena::free_all(this Arena& self) noexcept {
 
 Arena::Scope::~Scope() noexcept {
   while (ptr_ < arena_.begin_ || ptr_ > arena_.end_) {
-    Metadata const metadata = *reinterpret_cast<Metadata*>(arena_.begin_);
+    Metadata metadata = *reinterpret_cast<Metadata*>(arena_.begin_);
     ::free(reinterpret_cast<void*>(arena_.begin_));
     arena_.begin_ = metadata.last_begin;
     arena_.end_   = metadata.last_end;
@@ -59,3 +61,5 @@ Arena::Scope::~Scope() noexcept {
 }
 
 } // namespace yacsl::memory
+
+// NOLINTEND(performance-no-int-to-ptr)

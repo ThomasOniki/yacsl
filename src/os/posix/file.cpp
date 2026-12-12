@@ -1,12 +1,11 @@
-#include "yacsl/debug/assert.hpp"
 #ifndef _WIN32
 
+#include "yacsl/os/file.hpp"
 #include "yacsl/containers/error.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/meta/limits.hpp"
-#include "yacsl/os/file.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/posix/handle.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -23,7 +22,7 @@ namespace yacsl::os {
 
 containers::Result<File, File::OpenError>
 File::open(char const* path, File::OpenFlags flags) noexcept {
-  auto const result = posix::open_file_handle(path, flags);
+  auto result = posix::open_file_handle(path, flags);
   if (result.is_error()) {
     return result.error_unchecked();
   }
@@ -58,10 +57,10 @@ File File::open_stderr() noexcept {
 // NOLINTBEGIN(readability-make-member-function-const)
 usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
   // regular write(2) works on non-files (eg stdout) but pwrite(2) does not.
-  auto const result = self.has_seeked_
-                          ? ::pwrite(self.handle_, data.data(), data.len(),
-                                     static_cast<off_t>(self.cursor_pos_))
-                          : ::write(self.handle_, data.data(), data.len());
+  auto result = self.has_seeked_
+                    ? ::pwrite(self.handle_, data.data(), data.len(),
+                               static_cast<off_t>(self.cursor_pos_))
+                    : ::write(self.handle_, data.data(), data.len());
   if (static_cast<usize>(result) != data.len()) [[unlikely]] {
     if (self.has_seeked_) {
       debug::panic("pwrite({}, {}, {}, {}) returned {}!\nerrno: {}",
@@ -78,7 +77,7 @@ usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
 
 usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
   // regular read(2) works on non-files (eg stdin) but pread(2) does not.
-  ssize_t const result =
+  ssize_t result =
       self.has_seeked_
           ? posix::try_unix(::pread(self.handle_, buffer.data(), buffer.len(),
                                     static_cast<off_t>(self.cursor_pos_)))

@@ -7,6 +7,8 @@
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/posix/oflag.hpp"
 #include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 namespace yacsl::os::posix {
 

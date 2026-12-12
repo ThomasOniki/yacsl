@@ -9,13 +9,13 @@
 #include <io.h>
 #endif
 
-#define CHECK(x)                                                                                   \
-  do {                                                                                             \
-    int _result = x;                                                                               \
-    if (_result < 0) {                                                                             \
-      perror(#x);                                                                                  \
-      abort();                                                                                     \
-    }                                                                                              \
+#define CHECK(x)                                                               \
+  do {                                                                         \
+    int _result = x;                                                           \
+    if (_result < 0) {                                                         \
+      perror(#x);                                                              \
+      abort();                                                                 \
+    }                                                                          \
   } while (0)
 
 int main(int argc, char const* const* argv) {

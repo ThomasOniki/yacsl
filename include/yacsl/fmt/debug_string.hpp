@@ -69,7 +69,7 @@ char* write_debug_char(YACSL_LIFETIMEBOUND char* buf, T chr) {
   // unsigned types other than u8 also applies to wchar_t, but you can't cast
   // a wchar to u8 like it suggests if you don't want to lose precision.
   // NOLINTNEXTLINE(bugprone-signed-char-misuse)
-  auto const uchr = static_cast<meta::MakeUnsigned<T>>(chr);
+  auto uchr = static_cast<meta::MakeUnsigned<T>>(chr);
   if (uchr >= 0x20) {
     if (uchr == 0x7F) {
       buf[0] = '\\';
@@ -135,7 +135,7 @@ void write_debug_char(containers::String& buf, T chr) {
   // unsigned types other than u8 also applies to wchar_t, but you can't cast
   // a wchar to u8 like it suggests if you don't want to lose precision.
   // NOLINTNEXTLINE(bugprone-signed-char-misuse)
-  auto const uchr = static_cast<meta::MakeUnsigned<T>>(chr);
+  auto uchr = static_cast<meta::MakeUnsigned<T>>(chr);
   if (uchr >= 0x20) {
     if (uchr == 0x7F) {
       using ranges::operator""_sv;

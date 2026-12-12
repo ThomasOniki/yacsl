@@ -100,9 +100,9 @@ public:
 
   containers::Option<T> try_pop(this MPMCRingBuffer& self) noexcept {
     for (;;) {
-      usize       read  = self.read_.load(MemoryOrder::Relaxed);
-      usize const index = read % N;
-      usize const diff =
+      usize read  = self.read_.load(MemoryOrder::Relaxed);
+      usize index = read % N;
+      usize diff =
           self.slots_[index].epoch.load(MemoryOrder::Acquire) - (read + 1);
       if (diff == 0) {
         if (self.read_.compare_exchange_weak(

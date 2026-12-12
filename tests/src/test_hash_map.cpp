@@ -1,4 +1,5 @@
 #include "test_utils.hpp"
+#include "yacsl/containers/hash.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/testing/run.hpp"

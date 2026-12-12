@@ -1,5 +1,6 @@
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
+#include "yacsl/math/vector.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <stdio.h>
 

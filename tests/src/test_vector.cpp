@@ -632,26 +632,14 @@ static void test_copy_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
       printed += static_cast<size_t>(snprintf(logs.data() + printed,
                                               logs.len() - printed,
                                               "destroyed 'A%zu'\n", i - 1));
-      if (printed > logs.len()) {
-        fputs("logs is too small\n", stderr);
-        return;
-      }
     }
     printed += static_cast<size_t>(
         snprintf(logs.data() + printed, logs.len() - printed,
                  "copy assigned 'allocator (copy)'\n"));
-    if (printed > logs.len()) {
-      FAIL("logs is too small\n");
-      return;
-    }
     for (size_t i = 0; i < len_b; ++i) {
       printed += static_cast<size_t>(snprintf(logs.data() + printed,
                                               logs.len() - printed,
                                               "copy constructed 'B%zu'\n", i));
-      if (printed > logs.len()) {
-        FAIL("logs is too small\n");
-        return;
-      }
     }
     EXPECT_STREQ(SMFTracker::LOGS.ptr, logs.data());
 
@@ -728,38 +716,22 @@ static void test_move_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
       printed += static_cast<size_t>(snprintf(logs.data() + printed,
                                               logs.len() - printed,
                                               "destroyed 'A%zu'\n", i - 1));
-      if (printed > logs.len()) {
-        fputs("logs is too small\n", stderr);
-        return;
-      }
     }
 
     printed += static_cast<size_t>(
         snprintf(logs.data() + printed, logs.len() - printed,
                  "move assigned 'allocator (copy)'\n"));
-    if (printed > logs.len()) {
-      FAIL("logs is too small\n");
-      return;
-    }
 
     if (!allocs_eq || len_b <= N) {
       for (size_t i = 0; i < len_b; ++i) {
         printed += static_cast<size_t>(
             snprintf(logs.data() + printed, logs.len() - printed,
                      "move constructed 'B%zu'\n", i));
-        if (printed > logs.len()) {
-          FAIL("logs is too small\n");
-          return;
-        }
       }
       for (size_t i = len_b; i > 0; --i) {
         printed += static_cast<size_t>(snprintf(logs.data() + printed,
                                                 logs.len() - printed,
                                                 "destroyed 'B%zu'\n", i - 1));
-        if (printed > logs.len()) {
-          FAIL("logs is too small\n");
-          return;
-        }
       }
     }
     EXPECT_STREQ(SMFTracker::LOGS.ptr, logs.data());

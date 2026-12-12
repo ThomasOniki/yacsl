@@ -12,7 +12,7 @@ namespace yacsl::os::windows {
 
 inline bool strip_file_open_flag(File::OpenFlags* flags,
                                  File::OpenFlags  flag) noexcept {
-  File::OpenFlags const stripped = *flags & ~flag;
+  File::OpenFlags stripped = *flags & ~flag;
   if (stripped != *flags) {
     *flags = stripped;
     return true;

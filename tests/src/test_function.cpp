@@ -1,9 +1,7 @@
 #include "test_utils.hpp"
 #include "yacsl/containers/function.hpp"
-#include "yacsl/debug/log.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/testing/run.hpp"
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -32,7 +30,7 @@ static void test_moved_lambda() {
 
     EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
 
-    yacsl::containers::Function<int(int), 0, TestAllocator> const func =
+    yacsl::containers::Function<int(int), 0, TestAllocator> func =
         yacsl::memory::move(lambda);
 
     char buf[64];

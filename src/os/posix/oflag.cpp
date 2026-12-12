@@ -2,6 +2,7 @@
 
 #include "yacsl/os/posix/oflag.hpp"
 #include "yacsl/os/file.hpp"
+#include <fcntl.h>
 
 namespace yacsl::os::posix {
 

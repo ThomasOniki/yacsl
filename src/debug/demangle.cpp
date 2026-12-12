@@ -29,10 +29,10 @@ namespace yacsl::debug {
 //
 //     containers::String return_type;
 //
-//     bool const has_templates = self.has_templates_;
+//     bool has_templates = self.has_templates_;
 //
 //     if (has_templates) {
-//       containers::String const func = memory::move(self.demangled_);
+//       containers::String func = memory::move(self.demangled_);
 //       self.demangle_type();
 //       return_type     = memory::move(self.demangled_);
 //       self.demangled_ = func;
@@ -54,7 +54,7 @@ namespace yacsl::debug {
 //     self.demangled_ += ')';
 //
 //     if (has_templates) {
-//       containers::String const func = memory::move(self.demangled_);
+//       containers::String func = memory::move(self.demangled_);
 //       self.demangled_               = memory::move(return_type);
 //       self.demangled_ += ' ';
 //       self.demangled_ += func;
@@ -66,7 +66,7 @@ namespace yacsl::debug {
 // private:
 //   void demangle_string(this Demangler& self) noexcept {
 //     self.substitute_beginings_.push(self.demangled_.len());
-//     bool const is_nested = self.skip('N');
+//     bool is_nested = self.skip('N');
 //
 //     for (bool is_first = true;; is_first = false) {
 //       Modules const modules        = self.demangle_modules();
@@ -126,7 +126,7 @@ namespace yacsl::debug {
 //   }
 //
 //   void demangle_type(this Demangler& self) noexcept {
-//     ranges::StringView const qualifiers = self.get_mangled_qualifiers();
+//     ranges::StringView qualifiers = self.get_mangled_qualifiers();
 //
 //     if (self.mangled_[0] == 'D' && self.mangled_[1] == 'p') {
 //       self.demangle_template_parameter_pack(qualifiers);

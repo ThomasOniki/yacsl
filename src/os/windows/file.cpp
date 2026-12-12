@@ -106,7 +106,7 @@ File::access(char const* path, AccessFlags flags) {
   DWORD               needed_len = 0;
   if (GetFileSecurityA(path, DACL_SECURITY_INFORMATION, &desc, sizeof(desc),
                        &needed_len) == FALSE) {
-    DWORD const err = GetLastError();
+    DWORD err = GetLastError();
     switch (err) {
     case ERROR_FILE_NOT_FOUND:
       return OpenError::NotFound;

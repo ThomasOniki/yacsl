@@ -37,8 +37,7 @@ public:
     if (self.pair_count_ >= self.nodes_.len() * 2 / 3) {
       self.rehash(self.pair_count_ * 2);
     }
-    auto const start_index =
-        static_cast<SizeT>(self.hash_(key)) % self.nodes_.len();
+    auto start_index = static_cast<SizeT>(self.hash_(key)) % self.nodes_.len();
 
     for (auto i = start_index; i < start_index + self.nodes_.len(); ++i) {
       Node& node = self.nodes_[i % self.nodes_.len()];
@@ -161,11 +160,10 @@ private:
   constexpr Option<meta::CopyCVRef<Self&&, Node>>
   // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
   get_node(this Self&& self, K const& key) noexcept {
-    auto const start_index =
-        static_cast<SizeT>(self.hash_(key)) % self.nodes_.len();
+    auto start_index = static_cast<SizeT>(self.hash_(key)) % self.nodes_.len();
     for (auto i = start_index; i < start_index + self.nodes_.len(); ++i) {
-      auto const index = i % self.nodes_.len();
-      auto&&     node  = self.nodes_[index];
+      auto   index = i % self.nodes_.len();
+      auto&& node  = self.nodes_[index];
       if (node.template is_a<Pair>()) {
         auto&& pair = node.template get_unchecked<Pair>();
         if (pair.key == key) {

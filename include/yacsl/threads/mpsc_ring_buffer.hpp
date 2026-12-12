@@ -29,8 +29,8 @@ public:
 
   template <typename... Args>
   T& emplace(this MPSCRingBuffer& self, Args&&... args) {
-    usize const write = self.write_.fetch_add(1, MemoryOrder::Relaxed);
-    usize const index = write % N;
+    usize write = self.write_.fetch_add(1, MemoryOrder::Relaxed);
+    usize index = write % N;
     while (self.slots_[index].epoch.load(MemoryOrder::Acquire) != write) {
       sched_yield();
     }
@@ -47,7 +47,7 @@ public:
   }
 
   T pop(this MPSCRingBuffer& self) noexcept {
-    usize const index = self.read_ % N;
+    usize index = self.read_ % N;
     while (self.slots_[index].epoch.load(MemoryOrder::Acquire) !=
            self.read_ + 1) {
       sched_yield();
@@ -62,10 +62,9 @@ public:
   template <typename... Args>
   bool try_emplace(this MPSCRingBuffer& self, Args&&... args) {
     for (;;) {
-      usize       write = self.write_.load(MemoryOrder::Relaxed);
-      usize const index = write % N;
-      usize const diff =
-          self.slots_[index].epoch.load(MemoryOrder::Acquire) - write;
+      usize write = self.write_.load(MemoryOrder::Relaxed);
+      usize index = write % N;
+      usize diff  = self.slots_[index].epoch.load(MemoryOrder::Acquire) - write;
       if (diff == 0) {
         if (self.write_.compare_exchange_weak(
                 write, write + 1, MemoryOrder::Relaxed, MemoryOrder::Relaxed)) {
@@ -101,7 +100,7 @@ public:
   }
 
   containers::Option<T> try_pop(this MPSCRingBuffer& self) noexcept {
-    usize const index = self.read_ % N;
+    usize index = self.read_ % N;
     if (self.slots_[index].epoch.load(MemoryOrder::Acquire) != self.read_ + 1) {
       return utils::NIL;
     }

@@ -40,7 +40,7 @@ template <typename T> struct ProjectionOpts {
   T zfar;
 };
 template <typename T> constexpr Mat4<T> project(ProjectionOpts<T> opts) {
-  auto const focal_len = opts.znear * yacsl::math::tan(opts.fov / 2);
+  auto focal_len = opts.znear * yacsl::math::tan(opts.fov / 2);
   return {{{
       {focal_len, 0, 0, 0},
       {0, opts.aspect * focal_len, 0, 0},

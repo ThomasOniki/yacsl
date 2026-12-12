@@ -55,10 +55,10 @@ public:
 
   [[nodiscard]] RawMemory<SizeT>
   allocate(this Arena& self, RawMemory<SizeT>::Layout layout) noexcept {
-    auto const u_align = static_cast<usize>(layout.align);
-    uptr       top     = self.ptr_;
-    top                = math::round_up_to_multiple(top, u_align);
-    uptr ret           = top;
+    auto u_align = static_cast<usize>(layout.align);
+    uptr top     = self.ptr_;
+    top          = math::round_up_to_multiple(top, u_align);
+    uptr ret     = top;
     top += layout.size;
 
     if (top > self.end_) [[unlikely]] {
@@ -86,7 +86,7 @@ public:
   [[nodiscard]] RawMemory<SizeT> reallocate_nocopy(this Arena&      self,
                                                    RawMemory<SizeT> mem,
                                                    SizeT new_size) noexcept {
-    auto const new_ptr = self.ptr_ + new_size - mem.layout.size;
+    auto new_ptr = self.ptr_ + new_size - mem.layout.size;
     if (reinterpret_cast<uptr>(mem.data) + mem.layout.size == self.ptr_ &&
         new_ptr <= self.end_) {
       self.ptr_ = new_ptr;

@@ -34,8 +34,8 @@ public:
   template <usize I, typename... Args>
   constexpr auto& emplace(this Union& self, Args&&... args) noexcept {
     self.visit([&]<typename T>(T const& value) { value.~T(); });
-    self.index_    = I;
-    auto const ptr = reinterpret_cast<Ts...[I]*>(self.bytes_.data());
+    self.index_ = I;
+    auto ptr    = reinterpret_cast<Ts...[I]*>(self.bytes_.data());
     memory::construct_at(ptr, memory::forward<Args>(args)...);
     return *ptr;
   }

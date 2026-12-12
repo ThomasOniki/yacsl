@@ -13,7 +13,7 @@ static void test_atomic(uint32_t thread_count) {
   yacsl::threads::Atomic<uint32_t>                  count = 0;
 
   {
-    uint32_t const loaded = count.load(yacsl::threads::MemoryOrder::Relaxed);
+    uint32_t loaded = count.load(yacsl::threads::MemoryOrder::Relaxed);
     EXPECT(loaded == 0);
 
     for (uint32_t i = 0; i < thread_count; ++i) {
@@ -29,7 +29,7 @@ static void test_atomic(uint32_t thread_count) {
     threads[i].join();
   }
 
-  uint32_t const loaded = count.load(yacsl::threads::MemoryOrder::Relaxed);
+  uint32_t loaded = count.load(yacsl::threads::MemoryOrder::Relaxed);
   EXPECT(loaded == thread_count);
 }
 

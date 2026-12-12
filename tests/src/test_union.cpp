@@ -6,10 +6,11 @@
 #include "yacsl/utils/nil.hpp"
 #include <stdlib.h>
 
+using yacsl::containers::Union;
+
 [[maybe_unused]]
 // NOLINTNEXTLINE(misc-const-correctness)
-static void test_return_types(yacsl::containers::Union<char>&       union1,
-                              yacsl::containers::Union<char> const& union2) {
+static void test_return_types(Union<char>& union1, Union<char> const& union2) {
   using yacsl::meta::SameAs, yacsl::containers::Option, yacsl::memory::move;
 
   static_assert(SameAs<decltype(union1.get<0>()), char&>);
@@ -78,10 +79,10 @@ struct B {
 
 static void test_emplace() {
   {
-    yacsl::containers::Union<A, B> test = yacsl::utils::NIL;
+    Union<A, B> test = yacsl::utils::NIL;
     EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
 
-    B& emplaced = test.emplace<1>(70);
+    B const& emplaced = test.emplace<1>(70);
     EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'B'\n");
     EXPECT(emplaced.value == 70);
     clear_logs();
@@ -100,7 +101,7 @@ static void test_emplace() {
 }
 
 static void test_is_a() {
-  auto test = yacsl::containers::Union<A, A, B, B>::create<0>();
+  auto test = Union<A, A, B, B>::create<0>();
   EXPECT(test.is_a<A>());
   EXPECT(!test.is_a<A&>() && !test.is_a<A&&>());
   EXPECT(!test.is_a<const A>() && !test.is_a<const A&>() &&
@@ -122,7 +123,7 @@ static void test_is_a() {
 
 static void test_get() {
   {
-    auto test = yacsl::containers::Union<A, B>::create<A>(42);
+    auto test = Union<A, B>::create<A>(42);
     EXPECT(test.get<0>().value == 42);
     test.emplace<0>(5);
     A& ref = test.get<0>();
@@ -156,7 +157,7 @@ static void test_get() {
 }
 
 static void test_visit() {
-  yacsl::containers::Union<A, B> test = yacsl::utils::NIL;
+  Union<A, B> test = yacsl::utils::NIL;
   test.emplace<0>(42);
   int set_by_visit = 0;
   test.visit([&set_by_visit](auto&& value) {
@@ -183,8 +184,8 @@ static void test_visit() {
 
 static void test_copy() {
   {
-    yacsl::containers::Union<A, B> test1 = yacsl::utils::NIL;
-    yacsl::containers::Union<A, B> test2 = test1;
+    Union<A, B> test1 = yacsl::utils::NIL;
+    Union<A, B> test2 = test1;
     EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
     test1 = test2;
     EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
@@ -193,7 +194,7 @@ static void test_copy() {
     EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'A'\n"
                                        "copy constructed 'A'\n");
     clear_logs();
-    yacsl::containers::Union<A, B> test3 = test1;
+    Union<A, B> test3 = test1;
     EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'A (copy)'\n");
     clear_logs();
     EXPECT(test3.get<0>().value == 42);
@@ -205,29 +206,34 @@ static void test_copy() {
 
 static void test_move() {
   {
-    yacsl::containers::Union<A, B> test1 = yacsl::utils::NIL;
-    yacsl::containers::Union<A, B> test2 = yacsl::memory::move(test1);
+    Union<A, B> src0 = yacsl::utils::NIL;
+    Union<A, B> dst0 = yacsl::memory::move(src0);
     EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
-    test1 = yacsl::memory::move(test2);
+    Union<A, B> src1 = yacsl::utils::NIL;
+    dst0             = yacsl::memory::move(src1);
     EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
-    test2.emplace<0>(42);
-    test1 = yacsl::memory::move(test2);
+    Union<A, B> src2 = Union<A, B>::create<A>(42);
+    dst0             = yacsl::memory::move(src2);
     EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'A'\n"
                                        "move constructed 'A'\n"
                                        "destroyed 'A'\n");
     clear_logs();
-    yacsl::containers::Union<A, B> test3 = yacsl::memory::move(test1);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "move constructed 'A (moved)'\n"
-                                       "destroyed 'A (moved)'\n");
+    Union<A, B> src3 = Union<A, B>::create<A>(42);
+    Union<A, B> dst1 = yacsl::memory::move(src3);
+    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'A'\n"
+                                       "move constructed 'A'\n"
+                                       "destroyed 'A'\n");
     clear_logs();
-    EXPECT(test3.get<0>().value == 42);
+    EXPECT(dst0.get<0>().value == 42);
+    EXPECT(dst1.get<0>().value == 42);
   }
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'A (moved) (moved)'\n");
+  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'A (moved)'\n"
+                                     "destroyed 'A (moved)'\n");
 }
 
 static void test_eq_op() {
-  yacsl::containers::Union<A, B> test1 = yacsl::utils::NIL;
-  auto                           test2 = A(2);
+  Union<A, B> test1 = yacsl::utils::NIL;
+  auto        test2 = A(2);
   EXPECT(test1 != test2);
   test1.emplace<A>(1);
   EXPECT(test1 != test2);

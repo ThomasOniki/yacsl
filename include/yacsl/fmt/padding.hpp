@@ -25,13 +25,13 @@ struct PaddingOptions {
 
 template <meta::Character T>
 void pad_char(containers::String& buf, T chr, PaddingOptions opts) {
-  u32 const len = char_len(chr);
+  u32 len = char_len(chr);
   if (len >= opts.width) {
     write_char(buf.grow(len), chr);
     return;
   }
-  char*     begin      = buf.grow(opts.width);
-  u32 const pad_amount = opts.width - len;
+  char* begin      = buf.grow(opts.width);
+  u32   pad_amount = opts.width - len;
   if (opts.align == FormatStringParser::Align::Right) {
     write_char(begin + pad_amount, chr);
     memset(begin, opts.fill, pad_amount);
@@ -46,7 +46,7 @@ void pad_char(containers::String& buf, T chr, PaddingOptions opts) {
 
 template <meta::Character T>
 void pad_debug_char(containers::String& buf, T chr, PaddingOptions opts) {
-  u32 const len = debug_char_len(chr);
+  u32 len = debug_char_len(chr);
   // +2 for the quotes
   if (len + 2 >= opts.width) {
     char* str = buf.grow(len + 2);
@@ -58,22 +58,22 @@ void pad_debug_char(containers::String& buf, T chr, PaddingOptions opts) {
   }
   char* str = buf.grow(opts.width);
   if (opts.align == FormatStringParser::Align::Right) {
-    u32 const pad_amount = opts.width - len;
-    str[pad_amount]      = '\'';
+    u32 pad_amount  = opts.width - len;
+    str[pad_amount] = '\'';
     ++str;
     str[pad_amount + len] = '\'';
     write_debug_char(str + pad_amount, chr);
     memset(str, opts.fill, pad_amount);
   } else if (opts.align == FormatStringParser::Align::Left) {
-    u32 const pad_amount = opts.width - len;
-    str[0]               = '\'';
+    u32 pad_amount = opts.width - len;
+    str[0]         = '\'';
     ++str;
     str[len] = '\'';
     write_debug_char(str, chr);
     memset(str + len, opts.fill, pad_amount);
   } else {
-    u32 const pad_amount = (opts.width - len) / 2;
-    str[pad_amount]      = '\'';
+    u32 pad_amount  = (opts.width - len) / 2;
+    str[pad_amount] = '\'';
     ++str;
     str[pad_amount + len] = '\'';
     memset(str, opts.fill, opts.width);
@@ -85,16 +85,16 @@ template <bool IsDebug, meta::Character T>
 void pad_string_left_aligned(containers::String&                 buf,
                              ranges::GenericStringView<T, usize> str,
                              PaddingOptions opts) noexcept {
-  usize const original_size = buf.len();
+  usize original_size = buf.len();
   write_maybe_debug_string<IsDebug>(buf, str);
 
-  usize const real_len = buf.len() - original_size;
+  usize real_len = buf.len() - original_size;
 
   if (real_len >= opts.width) {
     return;
   }
 
-  u32 const pad_amount = opts.width - static_cast<u32>(real_len);
+  u32 pad_amount = opts.width - static_cast<u32>(real_len);
   memset(buf.grow(pad_amount), opts.fill, pad_amount);
 }
 
@@ -102,7 +102,7 @@ template <bool IsDebug, meta::Character T>
 void pad_string_right_aligned(containers::String&                 buf,
                               ranges::GenericStringView<T, usize> str,
                               PaddingOptions opts) noexcept {
-  usize const real_len = maybe_debug_string_len<IsDebug>(str);
+  usize real_len = maybe_debug_string_len<IsDebug>(str);
   if (opts.width <= real_len) {
     write_maybe_debug_string<IsDebug>(buf, str);
     return;
@@ -117,7 +117,7 @@ template <bool IsDebug, meta::Character T>
 void pad_string_middle_aligned(containers::String&                 buf,
                                ranges::GenericStringView<T, usize> str,
                                PaddingOptions opts) noexcept {
-  usize const real_len = maybe_debug_string_len<IsDebug>(str);
+  usize real_len = maybe_debug_string_len<IsDebug>(str);
   if (opts.width <= real_len) {
     write_maybe_debug_string<IsDebug>(buf, str);
     return;
@@ -196,7 +196,7 @@ void pad_integral(containers::String& buf, T value,
     memory::copy(Prefix.slice(), prefix_begin);
     memset(begin, opts.fill, static_cast<usize>(prefix_begin - begin));
   } else if (opts.align == FormatStringParser::Align::Left) {
-    usize const len = count_digits(value, Charset.len());
+    usize len = count_digits(value, Charset.len());
     memory::copy(Prefix.slice(), begin);
     char* num_end = begin + Prefix.len() + len;
     itoa_from_end(num_end, value, Charset.view());

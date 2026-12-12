@@ -68,7 +68,7 @@ inline char* write_low_surrogate(YACSL_LIFETIMEBOUND char* buf, char32_t high,
   static constexpr char32_t mask = 0b11'1111'1111;
   high &= mask;
   low &= mask;
-  char32_t const unicode = 0x10000 + ((high << 10U) | low);
+  char32_t unicode = 0x10000 + ((high << 10U) | low);
   return write_char4(buf, unicode);
 }
 

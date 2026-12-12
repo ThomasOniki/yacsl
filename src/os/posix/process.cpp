@@ -14,10 +14,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <signal.h>
 #include <spawn.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -72,7 +69,7 @@ static void redirect_child_stdio_to_file(posix_spawn_file_actions_t* actions,
                                          File::OpenFlags             flags,
                                          char const*                 path,
                                          int stream) noexcept {
-  int const oflag =
+  int oflag =
       posix::to_oflag(flags | File::OpenFlags::Inheritable |
                       (stream == STDIN_FILENO ? File::OpenFlags::Read
                                               : File::OpenFlags::Write));
@@ -185,7 +182,9 @@ void Process::cleanup_after_spawn(this Process& self,
   }
 }
 
+#ifndef _GNU_SOURCE
 extern "C" char** environ;
+#endif
 
 containers::Result<Process, Process::SpawnError>
 Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
@@ -223,8 +222,8 @@ Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
   auto const* argv_mut = const_cast<char* const*>(argv);
 
-  int const result = posix_spawnp(&pid, argv[0], &state.file_actions, nullptr,
-                                  argv_mut, environ);
+  int result = posix_spawnp(&pid, argv[0], &state.file_actions, nullptr,
+                            argv_mut, environ);
   if (result == ENOENT) {
     return SpawnError::NotFound;
   }

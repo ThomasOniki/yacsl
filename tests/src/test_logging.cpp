@@ -61,7 +61,7 @@ template <typename... Args>
 static void log_to_file(yacsl::debug::Logger::Level              lvl,
                         yacsl::fmt::FormatString<Args...> const& fmt,
                         Args&&... args) {
-  yacsl::os::File::OpenFlags const flags = yacsl::os::File::OpenFlags::Write |
+  yacsl::os::File::OpenFlags flags = yacsl::os::File::OpenFlags::Write |
                                            yacsl::os::File::OpenFlags::Create |
                                            yacsl::os::File::OpenFlags::Truncate;
   yacsl::debug::Logger             logger(
@@ -125,7 +125,7 @@ static void test_logging() {
     log_to_file(Info, "pointer: {}", &var);
     yacsl::containers::StackArray<char, 256> buf = {};
     // the %p format is implementation defined
-    [[maybe_unused]] int const printed =
+    [[maybe_unused]] int printed =
         snprintf(buf.data(), 256, "[INFO] pointer: %#" PRIxPTR,
                  reinterpret_cast<uintptr_t>(&var));
     assert(printed > 0);

@@ -54,7 +54,7 @@ template <meta::MutableType T>
 constexpr ranges::Slice<T>
 copy(ranges::Slice<meta::TypeIdentity<T> const> src,
      ranges::Slice<T> dst                       YACSL_LIFETIMEBOUND) noexcept {
-  usize const size = dst.len() < src.len() ? dst.len() : src.len();
+  usize size = dst.len() < src.len() ? dst.len() : src.len();
   if (!utils::is_constant_evaluated() && meta::TriviallyCopyable<T>) {
     return {
         static_cast<T*>(::memcpy(dst.data(), src.data(), size * sizeof(T))),
@@ -74,6 +74,7 @@ constexpr ranges::Slice<T> copy(ranges::Slice<meta::TypeIdentity<T> const> src,
       return {dst, 0UZ};
     }
     return {
+        // NOLINTNEXTLINE(bugprone-bitwise-pointer-cast)
         static_cast<T*>(::memcpy(dst, src.data(), src.len() * sizeof(T))),
         src.len(),
     };

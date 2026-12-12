@@ -172,8 +172,8 @@ private:
       if (msg.level == Level::None) {
         self.error_.write(msg.formatted.bytes());
       } else {
-        containers::String       buf;
-        ranges::StringView const lvl_str =
+        containers::String buf;
+        ranges::StringView lvl_str =
             self.error_.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
                                  : prefixes[static_cast<u8>(msg.level)];
         char* data = buf.grow(lvl_str.len() + msg.formatted.len() + 1);
@@ -183,8 +183,8 @@ private:
         self.error_.write(buf.bytes());
       }
     } else {
-      containers::String       buf;
-      ranges::StringView const lvl_str =
+      containers::String buf;
+      ranges::StringView lvl_str =
           self.output_.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
                                 : prefixes[static_cast<u8>(msg.level)];
       char* data = buf.grow(lvl_str.len() + msg.formatted.len() + 1);
@@ -198,7 +198,7 @@ private:
   static void* work(void* pvoid) noexcept {
     Logger& self = *static_cast<Logger*>(pvoid);
     for (;;) {
-      Work const work = self.work_.load(threads::MemoryOrder::Acquire);
+      Work work = self.work_.load(threads::MemoryOrder::Acquire);
       if (work == Work::Spin) {
         self.write_message(self.ring_.pop());
       } else {

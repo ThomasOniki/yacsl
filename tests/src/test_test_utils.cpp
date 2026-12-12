@@ -1,4 +1,5 @@
 #include "test_utils.hpp"
+#include "yacsl/testing/run.hpp"
 #include <stdlib.h>
 
 static void test_allocator() {

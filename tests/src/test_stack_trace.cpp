@@ -6,7 +6,7 @@
 #include <stdlib.h>
 
 YACSL_NOINLINE static int f1(bool /*unused*/, char /*unused*/) {
-  yacsl::debug::StackTrace const stack_trace =
+  yacsl::debug::StackTrace stack_trace =
       yacsl::debug::StackTrace::current();
   stack_trace.compute_entries();
   yacsl::testing::expect_eq(stack_trace.entries()[0].caller,

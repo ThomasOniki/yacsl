@@ -55,7 +55,7 @@ static void test_ctors() {
 }
 
 static bool is_aligned(Aligned const* ptr) {
-  auto const uptr = reinterpret_cast<uintptr_t>(ptr);
+  auto uptr = reinterpret_cast<uintptr_t>(ptr);
   return uptr % alignof(Aligned) == 0;
 }
 
