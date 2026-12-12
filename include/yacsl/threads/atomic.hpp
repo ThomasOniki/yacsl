@@ -21,7 +21,7 @@ class Atomic {
 public:
   constexpr Atomic() noexcept = default;
 
-  constexpr Atomic(T value) : value_(value) {}
+  constexpr Atomic(T value) noexcept : value_(value) {}
   Atomic(Atomic const&)     = delete;
   Atomic(Atomic&&) noexcept = delete;
 
