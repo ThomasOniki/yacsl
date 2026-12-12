@@ -12,6 +12,8 @@ public_include_directory(yacsl "${CMAKE_CURRENT_SOURCE_DIR}/include")
 gen_export_header(yacsl "yacsl/compiler/export.hpp" "YACSL_API")
 
 add_warnings(yacsl)
+enable_clang_tidy(yacsl)
+enable_iwyu(yacsl)
 set_utf8(yacsl)
 set_hidden_visibility(yacsl)
 link_threads(yacsl)
