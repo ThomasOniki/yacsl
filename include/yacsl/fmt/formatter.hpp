@@ -259,13 +259,24 @@ public:
   void format(this Formatter const& self, containers::String& buf,
               T value) noexcept {
     if (self.align_ == FormatStringParser::Align::Right) {
-      pad_integral(buf, static_cast<i64>(value),
-                   {
-                       .width = self.width_ -
-                                math::min(self.precision_ + 1, self.width_),
-                       .fill  = self.fill_,
-                       .align = self.align_,
-                   });
+      if (value >= 0) {
+        pad_integral(buf, static_cast<u64>(value),
+                     {
+                         .width = self.width_ -
+                                  math::min(self.precision_ + 1, self.width_),
+                         .fill  = self.fill_,
+                         .align = self.align_,
+                     });
+      } else {
+        pad_integral<"0123456789", "-">(
+            buf, static_cast<u64>(-value),
+            {
+                .width =
+                    self.width_ - math::min(self.precision_ + 1, self.width_),
+                .fill  = self.fill_,
+                .align = self.align_,
+            });
+      }
       buf.append('.');
       auto const pow10 = math::pow10<T>(self.precision_);
       pad_integral(

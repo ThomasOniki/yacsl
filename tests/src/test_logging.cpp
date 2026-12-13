@@ -62,9 +62,9 @@ static void log_to_file(yacsl::debug::Logger::Level              lvl,
                         yacsl::fmt::FormatString<Args...> const& fmt,
                         Args&&... args) {
   yacsl::os::File::OpenFlags flags = yacsl::os::File::OpenFlags::Write |
-                                           yacsl::os::File::OpenFlags::Create |
-                                           yacsl::os::File::OpenFlags::Truncate;
-  yacsl::debug::Logger             logger(
+                                     yacsl::os::File::OpenFlags::Create |
+                                     yacsl::os::File::OpenFlags::Truncate;
+  yacsl::debug::Logger       logger(
       yacsl::os::File::open("test_logs.txt", flags).value(),
       yacsl::os::File::open("test_logs.txt", flags).value(),
       yacsl::debug::Logger::Level::Trace3);
@@ -116,6 +116,9 @@ static void test_logging() {
 
   log_to_file(Info, "floats: {}, {}", 10.05, -42.42F);
   check("[INFO] floats: 10.05, -42.42");
+
+  log_to_file(Info, "minus .5: {}", -0.5F);
+  check("[INFO] minus .5: -0.50");
 
   log_to_file(Info, "with padding: {10.5}, {*>10.5}", 10.05, -42.42F);
   check("[INFO] with padding:   10.05000, *-42.42000");
