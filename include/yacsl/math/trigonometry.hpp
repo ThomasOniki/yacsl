@@ -16,4 +16,13 @@ template <> constexpr double sin(double value) noexcept { return ::sin(value); }
 template <> constexpr double cos(double value) noexcept { return ::cos(value); }
 template <> constexpr double tan(double value) noexcept { return ::tan(value); }
 
+template <typename T> constexpr T sqrt(T value) noexcept;
+
+template <> constexpr float sqrt(float value) noexcept {
+  return ::sqrtf(value);
+}
+template <> constexpr double sqrt(double value) noexcept {
+  return ::sqrt(value);
+}
+
 } // namespace yacsl::math
