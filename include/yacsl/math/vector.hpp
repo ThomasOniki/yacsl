@@ -26,6 +26,7 @@ public:
     for (usize i = 0; i < N; ++i) {
       ret += self.data_[i] * other.data_[i];
     }
+    return ret;
   }
 
   constexpr Vector& operator*=(this Vector& self, T scalar) noexcept {
