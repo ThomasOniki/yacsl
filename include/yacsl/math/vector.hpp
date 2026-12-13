@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yacsl/containers/stack_array.hpp"
+#include "yacsl/math/trigonometry.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/type_aliases.hpp"
 
@@ -79,6 +80,14 @@ public:
     Vector ret = self;
     ret -= other;
     return ret;
+  }
+
+  [[nodiscard]] constexpr T length(this Vector const& self) noexcept {
+    return math::sqrt(self * self);
+  }
+
+  [[nodiscard]] constexpr Vector normalized(this Vector const& self) noexcept {
+    return self / self.length();
   }
 
   template <typename Self> auto slice(this Self&& self) noexcept {
