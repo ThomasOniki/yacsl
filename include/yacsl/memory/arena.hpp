@@ -48,10 +48,28 @@ public:
   constexpr ~Arena() noexcept = default;
 
   template <meta::TriviallyDestructible T, typename... Args>
-  [[nodiscard]] T& push(this Arena& self, Args&&... args);
+  [[nodiscard]] T& push(this Arena& self, Args&&... args) {
+    // bytes has to be mutable to not cast away const in the reinterpret_cast
+    // NOLINTNEXTLINE(misc-const-correctness)
+    auto bytes = self.allocate({.size = sizeof(T), .align = alignof(T)});
+    return *memory::construct_at(static_cast<T*>(bytes.data),
+                                 memory::forward<Args>(args)...);
+  }
+
   template <meta::TriviallyDestructible T>
   [[nodiscard]] ranges::Slice<T, SizeT> push_array(this Arena& self,
-                                                   SizeT       count);
+                                                   SizeT       count) {
+    // bytes has to be mutable to not cast away const in the reinterpret_cast
+    // NOLINTNEXTLINE(misc-const-correctness)
+    auto bytes =
+        self.allocate({.size = sizeof(T) * count, .align = alignof(T)});
+    auto* allocated = reinterpret_cast<T*>(bytes.data);
+
+    for (SizeT i = 0; i < count; ++i) {
+      memory::construct_at(allocated + i);
+    }
+    return {allocated, count};
+  }
 
   [[nodiscard]] RawMemory<SizeT>
   allocate(this Arena& self, RawMemory<SizeT>::Layout layout) noexcept {
@@ -134,33 +152,5 @@ using MainArenaAllocator    = SingletonAllocator<Arena, "main", true>;
 using ScratchArenaAllocator = SingletonAllocator<Arena, "scratch", true>;
 using PermanentArena =
     SingletonAllocator<Arena, "permanent", true>; // NO NOT RESET
-
-template <meta::TriviallyDestructible T, typename... Args>
-T& Arena::push(this Arena& self, Args&&... args) {
-  // bytes has to be mutable to not cast away const in the reinterpret_cast
-  // NOLINTNEXTLINE(misc-const-correctness)
-  auto bytes = self.allocate({.size = sizeof(T), .align = alignof(T)});
-  return *memory::construct_at(static_cast<T*>(bytes.data),
-                               memory::forward<Args>(args)...);
-}
-
-template <meta::TriviallyDestructible T>
-ranges::Slice<T, Arena::SizeT> Arena::push_array(this Arena& self,
-                                                 SizeT       count) {
-  // bytes has to be mutable to not cast away const in the reinterpret_cast
-  // NOLINTNEXTLINE(misc-const-correctness)
-  auto  bytes = self.allocate({.size = sizeof(T) * count, .align = alignof(T)});
-  auto* allocated = reinterpret_cast<T*>(bytes.data);
-
-  for (SizeT i = 0; i < count; ++i) {
-    memory::construct_at(allocated + i);
-  }
-  return {allocated, count};
-}
-
-#ifdef YACSL_LSP_ONLY
-template int& Arena::push<int>(
-    this Arena& self); // Instantiates to avoid 'placement_new.hpp is unsed'.
-#endif
 
 } // namespace yacsl::memory
