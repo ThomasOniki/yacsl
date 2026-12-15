@@ -7,7 +7,7 @@
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/meta/limits.hpp"
 #include "yacsl/os/posix/errno.hpp"
-#include "yacsl/os/posix/handle.hpp"
+#include "yacsl/os/posix/oflag.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
@@ -20,15 +20,22 @@
 
 namespace yacsl::os {
 
-containers::Result<File, File::OpenError>
-File::open(char const* path, File::OpenFlags flags) noexcept {
-  auto result = posix::open_file_handle(path, flags);
-  if (result.is_error()) {
-    return result.error_unchecked();
+containers::Result<File::Handle, File::OpenError>
+File::open_handle(char const* path, File::OpenFlags flags) noexcept {
+  int handle = ::open(path, posix::to_oflag(flags), 0644);
+  if (handle == -1) [[unlikely]] {
+    switch (errno) {
+    case ENOENT:
+      return File::OpenError::NotFound;
+    case EEXIST:
+      return File::OpenError::AlreadyExists;
+    case EACCES:
+      return File::OpenError::PermissionDenied;
+    default:
+      debug::panic("::open() failed: {}", posix::errno_str());
+    }
   }
-  File opened;
-  opened.handle_ = result.value_unchecked();
-  return opened;
+  return handle;
 }
 
 void File::close(this File& self) noexcept {

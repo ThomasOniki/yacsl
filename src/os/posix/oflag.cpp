@@ -9,16 +9,16 @@ namespace yacsl::os::posix {
 int to_oflag(File::OpenFlags flags) noexcept {
   unsigned int ret = 0;
 
-  if (strip_file_open_flag(&flags, File::OpenFlags::Truncate)) {
+  if (File::strip_open_flag(&flags, File::OpenFlags::Truncate)) {
     ret |= O_TRUNC;
   }
-  if (strip_file_open_flag(&flags, File::OpenFlags::Create)) {
+  if (File::strip_open_flag(&flags, File::OpenFlags::Create)) {
     ret |= O_CREAT;
   }
-  if (strip_file_open_flag(&flags, File::OpenFlags::Exclusive)) {
+  if (File::strip_open_flag(&flags, File::OpenFlags::Exclusive)) {
     ret |= O_EXCL;
   }
-  if (!strip_file_open_flag(&flags, File::OpenFlags::Inheritable)) {
+  if (!File::strip_open_flag(&flags, File::OpenFlags::Inheritable)) {
     ret |= O_CLOEXEC;
 #ifdef O_CLOFORK
     ret |= O_CLOFORK;

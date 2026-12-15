@@ -30,8 +30,34 @@ public:
     PermissionDenied,
   };
 
+#ifdef _WIN32
+  using Handle                       = void*;
+  static constexpr Handle NIL_HANDLE = nullptr;
+#else
+  using Handle                       = int;
+  static constexpr Handle NIL_HANDLE = -1;
+#endif
+
+  static containers::Result<Handle, OpenError>
+  open_handle(char const* path, OpenFlags flags) noexcept YACSL_API;
+
+  static containers::Result<Handle, OpenError>
+  open_handle(containers::String path, OpenFlags flags) noexcept {
+    return open_handle(path.c_str(), flags);
+  }
+
+  static bool strip_open_flag(OpenFlags* flags, OpenFlags flag) noexcept;
+
   [[nodiscard]] static containers::Result<File, OpenError>
-  open(char const* path, OpenFlags flags) noexcept YACSL_API;
+  open(char const* path, OpenFlags flags) noexcept {
+    auto result = open_handle(path, flags);
+    if (result.is_error()) [[unlikely]] {
+      return result.error_unchecked();
+    }
+    File opened;
+    opened.handle_ = result.value_unchecked();
+    return opened;
+  }
   [[nodiscard]] static containers::Result<File, OpenError>
   open(containers::String path, OpenFlags flags) noexcept {
     return open(path.c_str(), flags);
@@ -109,14 +135,6 @@ public:
     self.cursor_pos_ = pos;
   }
 
-#ifdef _WIN32
-  using Handle                       = void*;
-  static constexpr Handle NIL_HANDLE = nullptr;
-#else
-  using Handle                       = int;
-  static constexpr Handle NIL_HANDLE = -1;
-#endif
-
   [[nodiscard]] constexpr Handle handle(this File const& self) noexcept {
     return self.handle_;
   }
@@ -165,6 +183,15 @@ constexpr File::AccessFlags operator&(File::AccessFlags lhs,
 }
 constexpr File::AccessFlags operator~(File::AccessFlags flags) noexcept {
   return File::AccessFlags(~static_cast<u8>(flags));
+}
+
+inline bool File::strip_open_flag(OpenFlags* flags, OpenFlags flag) noexcept {
+  File::OpenFlags stripped = *flags & ~flag;
+  if (stripped != *flags) {
+    *flags = stripped;
+    return true;
+  }
+  return false;
 }
 
 } // namespace yacsl::os

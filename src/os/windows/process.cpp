@@ -4,7 +4,6 @@
 #include "yacsl/containers/string.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/panic.hpp"
-#include "yacsl/os/windows/handle.hpp"
 #include "yacsl/os/windows/win_err.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
