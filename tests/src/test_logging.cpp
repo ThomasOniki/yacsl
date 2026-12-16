@@ -3,7 +3,7 @@
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fmt/format_string.hpp"
 #include "yacsl/memory/lifetimes.hpp"
-#include "yacsl/os/file.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/ranges/initializer_list.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include "yacsl/testing/run.hpp"
@@ -61,12 +61,12 @@ template <typename... Args>
 static void log_to_file(yacsl::debug::Logger::Level              lvl,
                         yacsl::fmt::FormatString<Args...> const& fmt,
                         Args&&... args) {
-  yacsl::os::File::OpenFlags flags = yacsl::os::File::OpenFlags::Write |
-                                     yacsl::os::File::OpenFlags::Create |
-                                     yacsl::os::File::OpenFlags::Truncate;
+  yacsl::fs::File::OpenFlags flags = yacsl::fs::File::OpenFlags::Write |
+                                     yacsl::fs::File::OpenFlags::Create |
+                                     yacsl::fs::File::OpenFlags::Truncate;
   yacsl::debug::Logger       logger(
-      yacsl::os::File::open("test_logs.txt", flags).value(),
-      yacsl::os::File::open("test_logs.txt", flags).value(),
+      yacsl::fs::File::open("test_logs.txt", flags).value(),
+      yacsl::fs::File::open("test_logs.txt", flags).value(),
       yacsl::debug::Logger::Level::Trace3);
   logger.log(lvl, fmt, yacsl::memory::forward<Args>(args)...);
 }

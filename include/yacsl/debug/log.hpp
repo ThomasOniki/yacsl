@@ -6,7 +6,7 @@
 #include "yacsl/containers/string.hpp"
 #include "yacsl/fmt/format_string.hpp"
 #include "yacsl/memory/lifetimes.hpp"
-#include "yacsl/os/file.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include "yacsl/threads/atomic.hpp"
 #include "yacsl/threads/mpsc_ring_buffer.hpp"
@@ -34,14 +34,14 @@ public:
 
   static constexpr Level DEFAULT_LOG_LEVEL = Level::Info;
 
-  Logger(os::File&& output, os::File&& error, Level lvl) noexcept
+  Logger(fs::File&& output, fs::File&& error, Level lvl) noexcept
       : output_(memory::move(output)), error_(memory::move(error)),
         level_(lvl) {}
   explicit Logger(Level lvl) noexcept
-      : output_(os::File::open_stdout()), error_(os::File::open_stderr()),
+      : output_(fs::File::open_stdout()), error_(fs::File::open_stderr()),
         level_(lvl) {}
 
-  Logger(os::File&& output, os::File&& error) noexcept
+  Logger(fs::File&& output, fs::File&& error) noexcept
       : output_(memory::move(output)), error_(memory::move(error)) {
     char const* env_lvl = getenv("YACSL_LOG_LEVEL");
     if (env_lvl == nullptr) {
@@ -61,7 +61,7 @@ public:
     }
   }
 
-  Logger() : Logger(os::File::open_stdout(), os::File::open_stderr()) {}
+  Logger() : Logger(fs::File::open_stdout(), fs::File::open_stderr()) {}
 
   ~Logger() noexcept { work_.store(Work::Stop, threads::MemoryOrder::Release); }
 
@@ -219,8 +219,8 @@ private:
 
 private:
   threads::MPSCRingBuffer<Message, 64> ring_;
-  os::File                             output_;
-  os::File                             error_;
+  fs::File                             output_;
+  fs::File                             error_;
 
   enum class Work : u8 {
     Spin  = 0,

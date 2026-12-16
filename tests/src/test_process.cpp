@@ -6,7 +6,7 @@
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fmt/format_string.hpp"
-#include "yacsl/os/file.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/process.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -139,7 +139,7 @@ struct Pipes {
 template <typename T>
 static T create_io(Type type, char const* path, auto& pipe) noexcept {
   if (type == Type::File) {
-    return T(path, yacsl::os::File::OpenFlags::Create);
+    return T(path, yacsl::fs::File::OpenFlags::Create);
   }
   if (type == Type::OtherPipe) {
     return pipe;

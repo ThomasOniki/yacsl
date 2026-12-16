@@ -10,7 +10,7 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 
-namespace yacsl::os {
+namespace yacsl::fs {
 
 class File {
 public:
@@ -194,4 +194,4 @@ inline bool File::strip_open_flag(OpenFlags* flags, OpenFlags flag) noexcept {
   return false;
 }
 
-} // namespace yacsl::os
+} // namespace yacsl::fs

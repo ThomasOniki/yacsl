@@ -16,7 +16,7 @@
 #include <windows.h>
 #include <winnt.h>
 
-namespace yacsl::os {
+namespace yacsl::fs {
 
 containers::Result<HANDLE, File::OpenError>
 File::open_handle(char const* path, File::OpenFlags flags) noexcept {
@@ -78,7 +78,7 @@ File::open_handle(char const* path, File::OpenFlags flags) noexcept {
 
 void File::close(this File& self) noexcept {
   if (self.handle_ != NIL_HANDLE) {
-    windows::try_win32(CloseHandle(self.handle_));
+    os::windows::try_win32(CloseHandle(self.handle_));
   }
 }
 
@@ -109,9 +109,9 @@ usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
           static_cast<DWORD>(self.cursor_pos_ / meta::Limits<DWORD>::MAX),
       .hEvent = nullptr,
   };
-  windows::try_win32(WriteFile(self.handle_, data.data(),
-                               static_cast<DWORD>(data.len()), &ret,
-                               &overlapped));
+  os::windows::try_win32(WriteFile(self.handle_, data.data(),
+                                   static_cast<DWORD>(data.len()), &ret,
+                                   &overlapped));
   self.cursor_pos_ += data.len();
   self.size_ = math::max(self.size_, self.cursor_pos_);
   return static_cast<usize>(ret);
@@ -127,9 +127,9 @@ usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
           static_cast<DWORD>(self.cursor_pos_ / meta::Limits<DWORD>::MAX),
       .hEvent = nullptr,
   };
-  windows::try_win32(ReadFile(self.handle_, buffer.data(),
-                              static_cast<DWORD>(buffer.len()), &ret,
-                              &overlapped));
+  os::windows::try_win32(ReadFile(self.handle_, buffer.data(),
+                                  static_cast<DWORD>(buffer.len()), &ret,
+                                  &overlapped));
   self.cursor_pos_ += buffer.len();
   return static_cast<usize>(ret);
 }
@@ -157,7 +157,8 @@ File::access(char const* path, AccessFlags flags) {
     case ERROR_NOACCESS:
       return OpenError::PermissionDenied;
     default:
-      debug::panic("GetFileSecurityA() failed: {}", windows::win_err_str(err));
+      debug::panic("GetFileSecurityA() failed: {}",
+                   os::windows::win_err_str(err));
     }
   }
   debug::assert_eq(sizeof(desc), needed_len);
@@ -170,7 +171,7 @@ File::access(char const* path, AccessFlags flags) {
       .ptstrName = const_cast<char*>("CURRENT_USER"),
   };
   ACCESS_MASK access = 0;
-  windows::check_win_err(
+  os::windows::check_win_err(
       GetEffectiveRightsFromAclA(desc.Dacl, &trustee, &access));
 
   if (static_cast<u8>(flags & AccessFlags::Read) > 0 &&
@@ -188,6 +189,6 @@ File::access(char const* path, AccessFlags flags) {
   return utils::NIL;
 }
 
-} // namespace yacsl::os
+} // namespace yacsl::fs
 
 #endif

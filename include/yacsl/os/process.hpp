@@ -7,8 +7,8 @@
 #include "yacsl/containers/string.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/meta/concepts.hpp"
-#include "yacsl/os/file.hpp"
 #include "yacsl/ranges/initializer_list.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/ranges/string_view.hpp"
@@ -39,18 +39,19 @@ private:
     constexpr StdioInit(Input& pipe) noexcept
       requires(!IsInput)
         : type_(TYPE_OTHER_PIPE), other_pipe_handle_(pipe.handle_) {
-      pipe.handle_ = File::NIL_HANDLE;
+      pipe.handle_ = fs::File::NIL_HANDLE;
     }
 
     constexpr StdioInit(Output& pipe) noexcept
       requires IsInput
         : type_(TYPE_OTHER_PIPE), other_pipe_handle_(pipe.handle_) {
-      pipe.handle_ = File::NIL_HANDLE;
+      pipe.handle_ = fs::File::NIL_HANDLE;
     }
 
-    constexpr StdioInit(char const* path, File::OpenFlags flags) noexcept
+    constexpr StdioInit(char const* path, fs::File::OpenFlags flags) noexcept
         : type_(TYPE_FILE), file_info_{.path = path, .flags = flags} {}
-    constexpr StdioInit(ranges::StringView path, File::OpenFlags flags) noexcept
+    constexpr StdioInit(ranges::StringView  path,
+                        fs::File::OpenFlags flags) noexcept
         : type_(TYPE_FILE),
           file_info_{
               .path =
@@ -66,12 +67,12 @@ private:
     StdioType type_ = StdioType::Null;
     struct FileInfo {
       alignas(16) char const* path = nullptr;
-      File::OpenFlags flags        = File::OpenFlags::None;
+      fs::File::OpenFlags flags    = fs::File::OpenFlags::None;
     };
     union {
       FileInfo     file_info_;
-      File::Handle other_pipe_handle_;
-      utils::Nil   dummy_ = utils::NIL;
+      fs::File::Handle other_pipe_handle_;
+      utils::Nil       dummy_ = utils::NIL;
     };
 
     static constexpr auto TYPE_FILE       = StdioType{254};
@@ -99,7 +100,7 @@ public:
     Input& operator=(this Input& self, Input&&) noexcept      = default;
 
   private:
-    File::Handle handle_ = File::NIL_HANDLE;
+    fs::File::Handle handle_ = fs::File::NIL_HANDLE;
   };
 
   class Output {
@@ -122,7 +123,7 @@ public:
     Output& operator=(this Output&, Output&&) noexcept      = default;
 
   private:
-    File::Handle handle_ = File::NIL_HANDLE;
+    fs::File::Handle handle_ = fs::File::NIL_HANDLE;
   };
 
   Process() noexcept = default;

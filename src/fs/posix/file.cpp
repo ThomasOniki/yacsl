@@ -1,6 +1,6 @@
 #ifndef _WIN32
 
-#include "yacsl/os/file.hpp"
+#include "yacsl/fs/file.hpp"
 #include "yacsl/containers/error.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/debug/panic.hpp"
@@ -18,11 +18,11 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-namespace yacsl::os {
+namespace yacsl::fs {
 
 containers::Result<File::Handle, File::OpenError>
 File::open_handle(char const* path, File::OpenFlags flags) noexcept {
-  int handle = ::open(path, posix::to_oflag(flags), 0644);
+  int handle = ::open(path, os::posix::to_oflag(flags), 0644);
   if (handle == -1) [[unlikely]] {
     switch (errno) {
     case ENOENT:
@@ -32,7 +32,7 @@ File::open_handle(char const* path, File::OpenFlags flags) noexcept {
     case EACCES:
       return File::OpenError::PermissionDenied;
     default:
-      debug::panic("::open() failed: {}", posix::errno_str());
+      debug::panic("::open() failed: {}", os::posix::errno_str());
     }
   }
   return handle;
@@ -40,7 +40,7 @@ File::open_handle(char const* path, File::OpenFlags flags) noexcept {
 
 void File::close(this File& self) noexcept {
   if (self.handle_ != NIL_HANDLE) {
-    posix::try_unix(::close(self.handle_));
+    os::posix::try_unix(::close(self.handle_));
     self.handle_ = NIL_HANDLE;
   }
 }
@@ -72,10 +72,10 @@ usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
     if (self.has_seeked_) {
       debug::panic("pwrite({}, {}, {}, {}) returned {}!\nerrno: {}",
                    self.handle_, data.data(), data.len(), self.cursor_pos_,
-                   result, posix::errno_str());
+                   result, os::posix::errno_str());
     }
     debug::panic("write({}, {}, {}) returned {}!\nerrno: {}", self.handle_,
-                 data.data(), data.len(), result, posix::errno_str());
+                 data.data(), data.len(), result, os::posix::errno_str());
   }
   self.cursor_pos_ += data.len();
   self.size_ = math::max(self.size_, self.cursor_pos_);
@@ -84,19 +84,20 @@ usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
 
 usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
   // regular read(2) works on non-files (eg stdin) but pread(2) does not.
-  ssize_t result =
-      self.has_seeked_
-          ? posix::try_unix(::pread(self.handle_, buffer.data(), buffer.len(),
-                                    static_cast<off_t>(self.cursor_pos_)))
-          : posix::try_unix(::read(self.handle_, buffer.data(), buffer.len()));
+  ssize_t result = self.has_seeked_
+                       ? os::posix::try_unix(
+                             ::pread(self.handle_, buffer.data(), buffer.len(),
+                                     static_cast<off_t>(self.cursor_pos_)))
+                       : os::posix::try_unix(
+                             ::read(self.handle_, buffer.data(), buffer.len()));
   if (static_cast<usize>(result) != buffer.len()) [[unlikely]] {
     if (self.has_seeked_) {
       debug::panic("pread({}, {}, {}, {}) returned {}!\nerrno: {}",
                    self.handle_, buffer.data(), buffer.len(), self.cursor_pos_,
-                   result, posix::errno_str());
+                   result, os::posix::errno_str());
     }
     debug::panic("read({}, {}, {}) returned {}!\nerrno: {}", self.handle_,
-                 buffer.data(), buffer.len(), result, posix::errno_str());
+                 buffer.data(), buffer.len(), result, os::posix::errno_str());
   }
   self.cursor_pos_ += buffer.len();
   return static_cast<usize>(result);
@@ -107,7 +108,7 @@ usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
 usize File::size(this File const& self) noexcept {
   if (self.size_ == meta::Limits<usize>::MAX) {
     struct stat statbuf = {};
-    posix::try_unix(fstat(self.handle_, &statbuf));
+    os::posix::try_unix(fstat(self.handle_, &statbuf));
     self.size_ = static_cast<usize>(statbuf.st_size);
   }
   return self.size_;
@@ -141,10 +142,10 @@ File::access(char const* path, AccessFlags flags) {
   case EACCES:
     return OpenError::PermissionDenied;
   default:
-    debug::panic("access() failed: {}", posix::errno_str());
+    debug::panic("access() failed: {}", os::posix::errno_str());
   }
 }
 
-} // namespace yacsl::os
+} // namespace yacsl::fs
 
 #endif
