@@ -225,10 +225,10 @@ public:
   template <typename Self, typename F>
   auto transform(this Self&& self, F&& func)
       -> Result<decltype(func(self.value())), E> {
-    if (self.is_value_) {
-      return memory::forward<F>(func)(memory::forward<Self>(self).get_value());
+    if (self.is_error_) [[unlikely]] {
+      return memory::forward<E>(memory::forward<Self>(self).get_error());
     }
-    return memory::forward<E>(*memory::forward<Self>(self).error_);
+    return memory::forward<F>(func)(memory::forward<Self>(self).get_value());
   }
 
 private:
