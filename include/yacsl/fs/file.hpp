@@ -17,13 +17,9 @@ class File {
 public:
   [[nodiscard]] static containers::Result<File, OpenError>
   open(char const* path, OpenFlags flags) noexcept {
-    auto result = open_handle(path, flags);
-    if (result.is_error()) [[unlikely]] {
-      return result.error_unchecked();
-    }
-    File opened;
-    opened.handle_ = result.value_unchecked();
-    return opened;
+    return open_handle(path, flags).transform([](Handle handle) {
+      return File(handle);
+    });
   }
   [[nodiscard]] static containers::Result<File, OpenError>
   open(containers::String path, OpenFlags flags) noexcept {
@@ -43,7 +39,7 @@ public:
     return access(path.c_str(), flags);
   }
 
-  constexpr File() noexcept = default;
+  constexpr File(Handle handle = NIL_HANDLE) noexcept : handle_(handle) {}
   ~File() noexcept { close(); }
 
   File(File const&) = delete;
