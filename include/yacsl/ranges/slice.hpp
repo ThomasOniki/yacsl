@@ -128,6 +128,19 @@ public:
     return true;
   }
 
+  [[nodiscard]] constexpr T const& first(this Slice self) noexcept {
+    return self.data_[0];
+  }
+  [[nodiscard]] constexpr T const& last(this Slice self) noexcept {
+    return self.data_[self.len_ - 1];
+  }
+  [[nodiscard]] constexpr Slice first_n(this Slice self, SizeT count) noexcept {
+    return {self.data_, count};
+  }
+  [[nodiscard]] constexpr Slice last_n(this Slice self, SizeT count) noexcept {
+    return {self.end() - count, count};
+  }
+
   template <typename Self>
   [[nodiscard]] constexpr meta::CopyCV<Self, T>*
   begin(this Self&& self) noexcept
@@ -153,6 +166,47 @@ public:
     requires Reversed
   {
     return ReverseIterator<meta::CopyCVRef<Self&&, T>>(self.data_);
+  }
+
+  [[nodiscard]] constexpr bool starts_with(this Slice self,
+                                           Slice      prefix) noexcept {
+    return self.len_ >= prefix.len_ && self.first_n(prefix.len_) == prefix;
+  }
+  [[nodiscard]] constexpr bool ends_with(this Slice self,
+                                         Slice      prefix) noexcept {
+    return self.len_ >= prefix.len_ && self.last_n(prefix.len_) == prefix;
+  }
+
+  [[nodiscard]] constexpr Slice without_prefix(this Slice self,
+                                               usize      len) noexcept {
+    return {self.data_ + len, self.len_ - len};
+  }
+  [[nodiscard]] constexpr Slice without_suffix(this Slice self,
+                                               usize      len) noexcept {
+    return {self.data_, self.len_ - len};
+  }
+
+  constexpr void remove_prefix(this Slice& self, usize len) noexcept {
+    self.data_ += len;
+    self.len_ -= len;
+  }
+  constexpr void remove_suffix(this Slice& self, usize len) noexcept {
+    self.len_ -= len;
+  }
+
+  constexpr bool remove_prefix(this Slice& self, Slice prefix) noexcept {
+    if (self.starts_with(prefix)) {
+      self.remove_prefix(prefix.len_);
+      return true;
+    }
+    return false;
+  }
+  constexpr bool remove_suffix(this Slice& self, Slice suffix) noexcept {
+    if (self.ends_with(suffix)) {
+      self.remove_suffix(suffix.len_);
+      return true;
+    }
+    return false;
   }
 
 private:
