@@ -3,15 +3,11 @@
 #ifdef __clang__
 #define YACSL_GCC_ATTR(...)
 #define YACSL_CLANG_ATTR(...) __VA_ARGS__
-#define YACSL_MSVC_ATTR(...)
 #elifdef __GNUC__
 #define YACSL_GCC_ATTR(...) __VA_ARGS__
 #define YACSL_CLANG_ATTR(...)
-#define YACSL_MSVC_ATTR(...)
-#elifdef _MSC_VER
-#define YACSL_GCC_ATTR(...)
-#define YACSL_CLANG_ATTR(...)
-#define YACSL_MSVC_ATTR(...) __VA_ARGS__
+#else
+#error Compiler was neither GCC nor clang!
 #endif
 
 #define YACSL_GCC_OR_CLANG_ATTR(...) __VA_ARGS__

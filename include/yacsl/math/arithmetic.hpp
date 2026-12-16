@@ -2,11 +2,6 @@
 
 #include "yacsl/type_aliases.hpp"
 
-#ifdef YACSL_COMPILER_MSVC
-#include <intrin.h>
-#pragma intrinsic(_BitScanReverse)
-#endif
-
 namespace yacsl::math {
 
 template <typename T> constexpr T pow10(u32 exp) noexcept {
