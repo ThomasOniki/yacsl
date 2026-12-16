@@ -61,9 +61,9 @@ template <typename... Args>
 static void log_to_file(yacsl::debug::Logger::Level              lvl,
                         yacsl::fmt::FormatString<Args...> const& fmt,
                         Args&&... args) {
-  yacsl::fs::File::OpenFlags flags = yacsl::fs::File::OpenFlags::Write |
-                                     yacsl::fs::File::OpenFlags::Create |
-                                     yacsl::fs::File::OpenFlags::Truncate;
+  yacsl::fs::OpenFlags flags = yacsl::fs::OpenFlags::Write |
+                                     yacsl::fs::OpenFlags::Create |
+                                     yacsl::fs::OpenFlags::Truncate;
   yacsl::debug::Logger       logger(
       yacsl::fs::File::open("test_logs.txt", flags).value(),
       yacsl::fs::File::open("test_logs.txt", flags).value(),

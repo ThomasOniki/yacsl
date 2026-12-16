@@ -67,13 +67,13 @@ void Process::Input::write(this Input&             self,
 }
 
 static void redirect_child_stdio_to_file(posix_spawn_file_actions_t* actions,
-                                         fs::File::OpenFlags         flags,
+                                         fs::OpenFlags         flags,
                                          char const*                 path,
                                          int stream) noexcept {
   int oflag =
-      posix::to_oflag(flags | fs::File::OpenFlags::Inheritable |
-                      (stream == STDIN_FILENO ? fs::File::OpenFlags::Read
-                                              : fs::File::OpenFlags::Write));
+      posix::to_oflag(flags | fs::OpenFlags::Inheritable |
+                      (stream == STDIN_FILENO ? fs::OpenFlags::Read
+                                              : fs::OpenFlags::Write));
 
   check_return(
       posix_spawn_file_actions_addopen(actions, stream, path, oflag, 0644));
@@ -86,7 +86,7 @@ void Process::open_files(this Process& self, void* pvoid_state) noexcept {
         &state.file_actions, state.opts->input.file_info_.flags,
         state.opts->input.file_info_.path, STDIN_FILENO);
   } else if (self.stdin_type_ == Null) {
-    redirect_child_stdio_to_file(&state.file_actions, fs::File::OpenFlags::None,
+    redirect_child_stdio_to_file(&state.file_actions, fs::OpenFlags::None,
                                  "/dev/null", STDIN_FILENO);
   }
   if (self.stdout_type_ == TYPE_FILE) {
@@ -94,7 +94,7 @@ void Process::open_files(this Process& self, void* pvoid_state) noexcept {
         &state.file_actions, state.opts->output.file_info_.flags,
         state.opts->output.file_info_.path, STDOUT_FILENO);
   } else if (self.stdout_type_ == Null) {
-    redirect_child_stdio_to_file(&state.file_actions, fs::File::OpenFlags::None,
+    redirect_child_stdio_to_file(&state.file_actions, fs::OpenFlags::None,
                                  "/dev/null", STDOUT_FILENO);
   }
   if (self.stderr_type_ == TYPE_FILE) {
@@ -102,7 +102,7 @@ void Process::open_files(this Process& self, void* pvoid_state) noexcept {
         &state.file_actions, state.opts->error.file_info_.flags,
         state.opts->error.file_info_.path, STDERR_FILENO);
   } else if (self.stderr_type_ == Null) {
-    redirect_child_stdio_to_file(&state.file_actions, fs::File::OpenFlags::None,
+    redirect_child_stdio_to_file(&state.file_actions, fs::OpenFlags::None,
                                  "/dev/null", STDERR_FILENO);
   }
 }

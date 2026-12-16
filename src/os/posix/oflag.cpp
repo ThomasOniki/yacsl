@@ -6,27 +6,27 @@
 
 namespace yacsl::os::posix {
 
-int to_oflag(fs::File::OpenFlags flags) noexcept {
+int to_oflag(fs::OpenFlags flags) noexcept {
   unsigned int ret = 0;
 
-  if (fs::File::strip_open_flag(&flags, fs::File::OpenFlags::Truncate)) {
+  if (fs::strip_open_flag(&flags, fs::OpenFlags::Truncate)) {
     ret |= O_TRUNC;
   }
-  if (fs::File::strip_open_flag(&flags, fs::File::OpenFlags::Create)) {
+  if (fs::strip_open_flag(&flags, fs::OpenFlags::Create)) {
     ret |= O_CREAT;
   }
-  if (fs::File::strip_open_flag(&flags, fs::File::OpenFlags::Exclusive)) {
+  if (fs::strip_open_flag(&flags, fs::OpenFlags::Exclusive)) {
     ret |= O_EXCL;
   }
-  if (!fs::File::strip_open_flag(&flags, fs::File::OpenFlags::Inheritable)) {
+  if (!fs::strip_open_flag(&flags, fs::OpenFlags::Inheritable)) {
     ret |= O_CLOEXEC;
 #ifdef O_CLOFORK
     ret |= O_CLOFORK;
 #endif
   }
-  if (flags == fs::File::OpenFlags::Read) {
+  if (flags == fs::OpenFlags::Read) {
     ret |= O_RDONLY;
-  } else if (flags == fs::File::OpenFlags::Write) {
+  } else if (flags == fs::OpenFlags::Write) {
     ret |= O_WRONLY;
   } else {
     ret |= O_RDWR;

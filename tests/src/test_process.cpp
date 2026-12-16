@@ -139,7 +139,7 @@ struct Pipes {
 template <typename T>
 static T create_io(Type type, char const* path, auto& pipe) noexcept {
   if (type == Type::File) {
-    return T(path, yacsl::fs::File::OpenFlags::Create);
+    return T(path, yacsl::fs::OpenFlags::Create);
   }
   if (type == Type::OtherPipe) {
     return pipe;

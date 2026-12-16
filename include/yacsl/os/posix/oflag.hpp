@@ -4,6 +4,6 @@
 
 namespace yacsl::os::posix {
 
-int to_oflag(fs::File::OpenFlags flags) noexcept;
+int to_oflag(fs::OpenFlags flags) noexcept;
 
 } // namespace yacsl::os::posix

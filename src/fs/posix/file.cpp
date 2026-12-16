@@ -2,12 +2,10 @@
 
 #include "yacsl/fs/file.hpp"
 #include "yacsl/containers/error.hpp"
-#include "yacsl/containers/result.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/meta/limits.hpp"
 #include "yacsl/os/posix/errno.hpp"
-#include "yacsl/os/posix/oflag.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
@@ -19,24 +17,6 @@
 #include <unistd.h>
 
 namespace yacsl::fs {
-
-containers::Result<File::Handle, File::OpenError>
-File::open_handle(char const* path, File::OpenFlags flags) noexcept {
-  int handle = ::open(path, os::posix::to_oflag(flags), 0644);
-  if (handle == -1) [[unlikely]] {
-    switch (errno) {
-    case ENOENT:
-      return File::OpenError::NotFound;
-    case EEXIST:
-      return File::OpenError::AlreadyExists;
-    case EACCES:
-      return File::OpenError::PermissionDenied;
-    default:
-      debug::panic("::open() failed: {}", os::posix::errno_str());
-    }
-  }
-  return handle;
-}
 
 void File::close(this File& self) noexcept {
   if (self.handle_ != NIL_HANDLE) {
@@ -121,8 +101,8 @@ bool File::is_tty(this File const& self) noexcept {
   return static_cast<bool>(self.is_tty_);
 }
 
-[[nodiscard]] containers::Error<File::OpenError>
-File::access(char const* path, AccessFlags flags) {
+[[nodiscard]] containers::Error<OpenError> File::access(char const* path,
+                                                        AccessFlags flags) {
   unsigned int mode = 0;
   if (static_cast<u8>(flags & AccessFlags::Read) > 0) {
     mode |= R_OK;

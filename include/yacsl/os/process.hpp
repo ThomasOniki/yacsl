@@ -39,19 +39,19 @@ private:
     constexpr StdioInit(Input& pipe) noexcept
       requires(!IsInput)
         : type_(TYPE_OTHER_PIPE), other_pipe_handle_(pipe.handle_) {
-      pipe.handle_ = fs::File::NIL_HANDLE;
+      pipe.handle_ = fs::NIL_HANDLE;
     }
 
     constexpr StdioInit(Output& pipe) noexcept
       requires IsInput
         : type_(TYPE_OTHER_PIPE), other_pipe_handle_(pipe.handle_) {
-      pipe.handle_ = fs::File::NIL_HANDLE;
+      pipe.handle_ = fs::NIL_HANDLE;
     }
 
-    constexpr StdioInit(char const* path, fs::File::OpenFlags flags) noexcept
+    constexpr StdioInit(char const* path, fs::OpenFlags flags) noexcept
         : type_(TYPE_FILE), file_info_{.path = path, .flags = flags} {}
     constexpr StdioInit(ranges::StringView  path,
-                        fs::File::OpenFlags flags) noexcept
+                        fs::OpenFlags flags) noexcept
         : type_(TYPE_FILE),
           file_info_{
               .path =
@@ -67,11 +67,11 @@ private:
     StdioType type_ = StdioType::Null;
     struct FileInfo {
       alignas(16) char const* path = nullptr;
-      fs::File::OpenFlags flags    = fs::File::OpenFlags::None;
+      fs::OpenFlags flags    = fs::OpenFlags::None;
     };
     union {
       FileInfo     file_info_;
-      fs::File::Handle other_pipe_handle_;
+      fs::Handle other_pipe_handle_;
       utils::Nil       dummy_ = utils::NIL;
     };
 
@@ -100,7 +100,7 @@ public:
     Input& operator=(this Input& self, Input&&) noexcept      = default;
 
   private:
-    fs::File::Handle handle_ = fs::File::NIL_HANDLE;
+    fs::Handle handle_ = fs::NIL_HANDLE;
   };
 
   class Output {
@@ -123,7 +123,7 @@ public:
     Output& operator=(this Output&, Output&&) noexcept      = default;
 
   private:
-    fs::File::Handle handle_ = fs::File::NIL_HANDLE;
+    fs::Handle handle_ = fs::NIL_HANDLE;
   };
 
   Process() noexcept = default;

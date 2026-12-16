@@ -1,0 +1,26 @@
+#include "yacsl/fs/common.hpp"
+#include "yacsl/containers/result.hpp"
+#include "yacsl/os/posix/errno.hpp"
+#include "yacsl/os/posix/oflag.hpp"
+
+namespace yacsl::fs {
+
+containers::Result<Handle, OpenError>
+open_handle(char const* path, OpenFlags flags) noexcept {
+  int handle = ::open(path, os::posix::to_oflag(flags), 0644);
+  if (handle == -1) [[unlikely]] {
+    switch (errno) {
+    case ENOENT:
+      return OpenError::NotFound;
+    case EEXIST:
+      return OpenError::AlreadyExists;
+    case EACCES:
+      return OpenError::PermissionDenied;
+    default:
+      debug::panic("::open() failed: {}", os::posix::errno_str());
+    }
+  }
+  return handle;
+}
+
+} // namespace yacsl::fs

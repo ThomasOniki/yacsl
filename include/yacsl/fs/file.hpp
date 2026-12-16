@@ -5,6 +5,7 @@
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/string.hpp"
 #include "yacsl/containers/vector.hpp"
+#include "yacsl/fs/common.hpp"
 #include "yacsl/meta/limits.hpp"
 #include "yacsl/meta/qualifiers.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -14,40 +15,6 @@ namespace yacsl::fs {
 
 class File {
 public:
-  enum class OpenFlags : u8 {
-    None        = 0,
-    Read        = 1 << 0,
-    Write       = 1 << 1,
-    Truncate    = 1 << 2,
-    Create      = 1 << 3,
-    Exclusive   = 1 << 4,
-    Inheritable = 1 << 5,
-  };
-  enum class OpenError : u8 {
-    None,
-    NotFound,
-    AlreadyExists,
-    PermissionDenied,
-  };
-
-#ifdef _WIN32
-  using Handle                       = void*;
-  static constexpr Handle NIL_HANDLE = nullptr;
-#else
-  using Handle                       = int;
-  static constexpr Handle NIL_HANDLE = -1;
-#endif
-
-  static containers::Result<Handle, OpenError>
-  open_handle(char const* path, OpenFlags flags) noexcept YACSL_API;
-
-  static containers::Result<Handle, OpenError>
-  open_handle(containers::String path, OpenFlags flags) noexcept {
-    return open_handle(path.c_str(), flags);
-  }
-
-  static bool strip_open_flag(OpenFlags* flags, OpenFlags flag) noexcept;
-
   [[nodiscard]] static containers::Result<File, OpenError>
   open(char const* path, OpenFlags flags) noexcept {
     auto result = open_handle(path, flags);
@@ -69,11 +36,6 @@ public:
   [[nodiscard]] static File open_stdout() noexcept YACSL_API;
   [[nodiscard]] static File open_stderr() noexcept YACSL_API;
 
-  enum class AccessFlags : u8 {
-    Read    = 1 << 0,
-    Write   = 1 << 1,
-    Execute = 1 << 2,
-  };
   [[nodiscard]] static containers::Error<OpenError> access(char const* path,
                                                            AccessFlags flags);
   [[nodiscard]] static containers::Error<OpenError>
@@ -156,42 +118,5 @@ private:
   };
   mutable IsTtyFlag is_tty_ = IsTtyFlag::NotComputed;
 };
-
-constexpr File::OpenFlags operator|(File::OpenFlags lhs,
-                                    File::OpenFlags rhs) noexcept {
-  return File::OpenFlags(
-      static_cast<u8>(static_cast<u8>(lhs) | static_cast<u8>(rhs)));
-}
-constexpr File::OpenFlags operator&(File::OpenFlags lhs,
-                                    File::OpenFlags rhs) noexcept {
-  return File::OpenFlags(
-      static_cast<u8>(static_cast<u8>(lhs) & static_cast<u8>(rhs)));
-}
-constexpr File::OpenFlags operator~(File::OpenFlags flags) noexcept {
-  return File::OpenFlags(~static_cast<u8>(flags));
-}
-
-constexpr File::AccessFlags operator|(File::AccessFlags lhs,
-                                      File::AccessFlags rhs) noexcept {
-  return File::AccessFlags(
-      static_cast<u8>(static_cast<u8>(lhs) | static_cast<u8>(rhs)));
-}
-constexpr File::AccessFlags operator&(File::AccessFlags lhs,
-                                      File::AccessFlags rhs) noexcept {
-  return File::AccessFlags(
-      static_cast<u8>(static_cast<u8>(lhs) & static_cast<u8>(rhs)));
-}
-constexpr File::AccessFlags operator~(File::AccessFlags flags) noexcept {
-  return File::AccessFlags(~static_cast<u8>(flags));
-}
-
-inline bool File::strip_open_flag(OpenFlags* flags, OpenFlags flag) noexcept {
-  File::OpenFlags stripped = *flags & ~flag;
-  if (stripped != *flags) {
-    *flags = stripped;
-    return true;
-  }
-  return false;
-}
 
 } // namespace yacsl::fs
