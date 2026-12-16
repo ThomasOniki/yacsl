@@ -25,21 +25,9 @@ void File::close(this File& self) noexcept {
   }
 }
 
-File File::open_stdin() noexcept {
-  File opened;
-  opened.handle_ = STDIN_FILENO;
-  return opened;
-}
-File File::open_stdout() noexcept {
-  File opened;
-  opened.handle_ = STDOUT_FILENO;
-  return opened;
-}
-File File::open_stderr() noexcept {
-  File opened;
-  opened.handle_ = STDERR_FILENO;
-  return opened;
-}
+File File::open_stdin() noexcept { return STDIN_FILENO; }
+File File::open_stdout() noexcept { return STDOUT_FILENO; }
+File File::open_stderr() noexcept { return STDERR_FILENO; }
 
 // NOLINTBEGIN(readability-make-member-function-const)
 usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
