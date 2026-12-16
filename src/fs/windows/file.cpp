@@ -1,5 +1,6 @@
 #ifdef _WIN32
 
+#include "yacsl/fs/file.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/arithmetic.hpp"

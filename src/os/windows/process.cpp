@@ -71,40 +71,40 @@ void Process::open_files(this Process& self, void* pvoid_state) noexcept {
   State& state = *static_cast<State*>(pvoid_state);
   if (self.stdin_type_ == TYPE_FILE) {
     state.info.hStdInput =
-        windows::open_file_handle(state.opts->input.file_info_.path,
+        fs::open_handle(state.opts->input.file_info_.path,
                                   state.opts->input.file_info_.flags |
                                       fs::OpenFlags::Read |
                                       fs::OpenFlags::Inheritable)
             .value();
   } else if (self.stdin_type_ == Null) {
     state.info.hStdInput =
-        windows::open_file_handle("NUL", fs::OpenFlags::Read |
+        fs::open_handle("NUL", fs::OpenFlags::Read |
                                              fs::OpenFlags::Inheritable)
             .value();
   }
   if (self.stdout_type_ == TYPE_FILE) {
     state.info.hStdOutput =
-        windows::open_file_handle(state.opts->output.file_info_.path,
+        fs::open_handle(state.opts->output.file_info_.path,
                                   state.opts->output.file_info_.flags |
                                       fs::OpenFlags::Write |
                                       fs::OpenFlags::Inheritable)
             .value();
   } else if (self.stdout_type_ == Null) {
     state.info.hStdOutput =
-        windows::open_file_handle("NUL", fs::OpenFlags::Write |
+        fs::open_handle("NUL", fs::OpenFlags::Write |
                                              fs::OpenFlags::Inheritable)
             .value();
   }
   if (self.stderr_type_ == TYPE_FILE) {
     state.info.hStdError =
-        windows::open_file_handle(state.opts->error.file_info_.path,
+        fs::open_handle(state.opts->error.file_info_.path,
                                   state.opts->error.file_info_.flags |
                                       fs::OpenFlags::Write |
                                       fs::OpenFlags::Inheritable)
             .value();
   } else if (self.stderr_type_ == Null) {
     state.info.hStdError =
-        windows::open_file_handle("NUL", fs::OpenFlags::Write |
+        fs::open_handle("NUL", fs::OpenFlags::Write |
                                              fs::OpenFlags::Inheritable)
             .value();
   }

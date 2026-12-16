@@ -2,6 +2,7 @@
 
 #include "yacsl/fs/common.hpp"
 #include "yacsl/containers/result.hpp"
+#include "yacsl/os/windows/win_err.hpp"
 #include <fileapi.h>
 
 namespace yacsl::fs {
@@ -57,7 +58,7 @@ containers::Result<HANDLE, OpenError> open_handle(char const* path,
     case ERROR_ACCESS_DENIED:
       return OpenError::PermissionDenied;
     default:
-      debug::panic("CreateFileA failed: {}", win_err_str(err));
+      debug::panic("CreateFileA failed: {}", os::windows::win_err_str(err));
     }
   }
 

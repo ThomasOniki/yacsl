@@ -191,7 +191,7 @@ struct TestAllocator {
   allocate(this TestAllocator& /*self*/,
            yacsl::memory::RawMemory<SizeT>::Layout layout) noexcept {
 #ifdef _WIN32
-    void* ret = _aligned_malloc(static_cast<size_t>(align), size);
+    void* ret = _aligned_malloc(static_cast<size_t>(layout.align), layout.size);
 #else
     void* ret = aligned_alloc(layout.align, layout.size);
 #endif
@@ -215,7 +215,7 @@ struct TestAllocator {
       dynarray_insert(freed, mem.data);
 
 #ifdef _WIN32
-      _aligned_free(mem.data());
+      _aligned_free(mem.data);
 #else
       free(mem.data);
 #endif

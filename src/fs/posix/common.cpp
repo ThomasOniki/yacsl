@@ -1,3 +1,5 @@
+#ifndef _WIN32
+
 #include "yacsl/fs/common.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/os/posix/errno.hpp"
@@ -5,8 +7,8 @@
 
 namespace yacsl::fs {
 
-containers::Result<Handle, OpenError>
-open_handle(char const* path, OpenFlags flags) noexcept {
+containers::Result<Handle, OpenError> open_handle(char const* path,
+                                                  OpenFlags   flags) noexcept {
   int handle = ::open(path, os::posix::to_oflag(flags), 0644);
   if (handle == -1) [[unlikely]] {
     switch (errno) {
@@ -24,3 +26,5 @@ open_handle(char const* path, OpenFlags flags) noexcept {
 }
 
 } // namespace yacsl::fs
+
+#endif
