@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yacsl/type_aliases.hpp"
+#include <math.h>
 
 namespace yacsl::math {
 
@@ -21,6 +22,15 @@ template <typename T> constexpr T pow8(u32 exp) noexcept {
 }
 template <typename T> constexpr T pow16(u32 exp) noexcept {
   return 1 << 4 * exp;
+}
+
+template <typename T> constexpr T pow(T num, T exp) noexcept;
+
+template <> constexpr float pow(float num, float exp) noexcept {
+  return ::powf(num, exp);
+}
+template <> constexpr double pow(double num, double exp) noexcept {
+  return ::pow(num, exp);
 }
 
 template <typename T> constexpr T abs(T const& value) noexcept {
