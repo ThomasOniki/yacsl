@@ -1,6 +1,7 @@
 #pragma once
 
 #include "yacsl/containers/stack_array.hpp"
+#include "yacsl/math/arithmetic.hpp"
 #include "yacsl/math/trigonometry.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -124,5 +125,14 @@ public:
 public:
   containers::StackArray<T, N, SizeT> data_;
 };
+
+template <typename T, usize N, typename SizeT>
+constexpr Vector<T, N, SizeT> pow(Vector<T, N, SizeT> num, T exp) noexcept {
+  Vector<T, N, SizeT> ret = {};
+  for (SizeT i = 0; i < static_cast<SizeT>(N); ++i) {
+    ret[i] = pow(num[i], exp);
+  }
+  return ret;
+}
 
 } // namespace yacsl::math
