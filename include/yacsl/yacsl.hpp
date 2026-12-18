@@ -7,6 +7,7 @@
 #include "yacsl/debug/debug.hpp"
 #include "yacsl/fmt/fmt.hpp"
 #include "yacsl/fs/fs.hpp"
+#include "yacsl/image/image.hpp"
 #include "yacsl/math/math.hpp"
 #include "yacsl/memory/memory.hpp"
 #include "yacsl/meta/meta.hpp"
