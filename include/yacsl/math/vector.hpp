@@ -24,14 +24,14 @@ public:
   [[nodiscard]] constexpr T operator*(this Vector const& self,
                                       Vector const&      other) noexcept {
     T ret = 0;
-    for (usize i = 0; i < N; ++i) {
+    for (SizeT i = 0; i < static_cast<SizeT>(N); ++i) {
       ret += self.data_[i] * other.data_[i];
     }
     return ret;
   }
 
   constexpr Vector& operator*=(this Vector& self, T scalar) noexcept {
-    for (usize i = 0; i < N; ++i) {
+    for (SizeT i = 0; i < static_cast<SizeT>(N); ++i) {
       self.data_[i] *= scalar;
     }
     return self;
@@ -44,7 +44,7 @@ public:
   }
 
   constexpr Vector& operator/=(this Vector& self, T scalar) noexcept {
-    for (usize i = 0; i < N; ++i) {
+    for (SizeT i = 0; i < static_cast<SizeT>(N); ++i) {
       self.data_[i] /= scalar;
     }
     return self;
