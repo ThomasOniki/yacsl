@@ -1,5 +1,6 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/image/color_space.hpp"
 #include "yacsl/image/image.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/memory/bytes_of.hpp"
@@ -16,11 +17,10 @@ namespace {
 struct State {
   ranges::Slice<u8 const>           encoded;
   Decoded                           decoded;
-  Format                            format          = Format::RGBA_U8;
-  ColorSpace                        src_color_space = ColorSpace::sRGB;
-  ColorSpace                        dst_color_space = ColorSpace::sRGB;
-  Color                             prev_color      = {};
-  containers::StackArray<Color, 64> color_arr       = {};
+  Format                            format       = Format::RGBA_U8;
+  ColorSpaceConversion              color_spaces = {};
+  Color                             prev_color   = {};
+  containers::StackArray<Color, 64> color_arr    = {};
 };
 } // namespace
 
@@ -68,10 +68,12 @@ static void decode_chunk(State* state) noexcept {
   state->color_arr[index] = color;
   state->prev_color       = color;
 
-  auto rgb_u8   = convert<math::Vec3<u8>>(color);
-  auto rgba_u8  = convert<math::Vec4<u8>>(color);
-  auto rgb_f32  = convert<math::Vec3<f32>>(color);
-  auto rgba_f32 = convert<math::Vec4<f32>>(color);
+  auto with_color_space = convert(math::Vec4<f32>(color), state->color_spaces);
+
+  auto rgb_u8   = convert<math::Vec3<u8>>(with_color_space);
+  auto rgba_u8  = convert<math::Vec4<u8>>(with_color_space);
+  auto rgb_f32  = convert<math::Vec3<f32>>(with_color_space);
+  auto rgba_f32 = convert<math::Vec4<f32>>(with_color_space);
 
   ranges::Slice<u8 const> color_bytes = [&] {
     switch (state->format) {
@@ -133,7 +135,7 @@ static bool decode_header(State* state) noexcept {
     log_error("[QOI decoder] Invalid color space {}", state->encoded[0]);
     return false;
   }
-  state->src_color_space = static_cast<ColorSpace>(state->encoded[0]);
+  state->color_spaces.original = static_cast<ColorSpace>(state->encoded[0]);
   state->encoded.remove_prefix(1);
 
   return true;
@@ -143,10 +145,10 @@ containers::Result<Decoded, DecodeError>
 decode_qoi(ranges::Slice<u8 const> encoded, Format format,
            ColorSpace color_space) noexcept {
   State state = {
-      .encoded         = encoded,
-      .decoded         = {},
-      .format          = format,
-      .dst_color_space = color_space,
+      .encoded      = encoded,
+      .decoded      = {},
+      .format       = format,
+      .color_spaces = {.original = {}, .target = color_space},
   };
 
   if (!decode_header(&state)) {

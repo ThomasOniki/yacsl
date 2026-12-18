@@ -28,16 +28,13 @@ containers::Result<Decoded, DecodeError>
 decode_qoi(ranges::Slice<u8 const> encoded, Format format = Format::RGB_U8,
            ColorSpace color_space = ColorSpace::sRGB) noexcept YACSL_API;
 
-containers::Result<Decoded, DecodeError>
-decode_pbm(ranges::Slice<u8 const> encoded,
-           Format                  format = Format::RGB_U8) noexcept YACSL_API;
-
 inline containers::Result<Decoded, DecodeError>
-decode(char const* path, Format format = Format::RGB_U8) noexcept {
+decode(char const* path, Format format = Format::RGB_U8,
+       ColorSpace color_space = ColorSpace::sRGB) noexcept {
   ranges::StringView pathsv = path;
   if (pathsv.ends_with(".qoi")) {
     auto opened = fs::File::open(path, fs::OpenFlags::Read);
-    return decode_qoi(opened.value().read().slice(), format);
+    return decode_qoi(opened.value().read().slice(), format, color_space);
   }
   return DecodeError::UnsupportedFormat;
 }
