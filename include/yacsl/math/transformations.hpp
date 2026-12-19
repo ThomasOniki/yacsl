@@ -32,6 +32,15 @@ template <typename T> constexpr Mat4<T> rotate_y(T radians) {
   }}};
 }
 
+template <typename T> constexpr Mat4<T> rotate_x(T radians) {
+  return {{{
+      {1, 0, 0, 0},
+      {0, cos(radians), -sin(radians), 0},
+      {0, sin(radians), cos(radians), 0},
+      {0, 0, 0, 1},
+  }}};
+}
+
 template <typename T> struct ProjectionOpts {
   // width/height
   T aspect;
