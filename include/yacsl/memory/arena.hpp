@@ -18,30 +18,30 @@ public:
   using SizeT = uptr;
 
   explicit constexpr Arena(usize capacity) noexcept
-      : initial_capacity_(math::round_up_to_multiple(capacity, 4096ZU)) {}
+      : _initial_capacity(math::round_up_to_multiple(capacity, 4096ZU)) {}
   explicit constexpr Arena() noexcept = default;
 
   Arena(Arena const& other) noexcept
-      : initial_capacity_(other.initial_capacity_) {}
+      : _initial_capacity(other._initial_capacity) {}
   Arena& operator=(this Arena& self YACSL_LIFETIMEBOUND,
                    Arena const&     other) noexcept {
     self.free_all();
-    self.initial_capacity_ = other.initial_capacity_;
+    self._initial_capacity = other._initial_capacity;
     return self;
   }
 
   Arena(Arena&& other) noexcept
-      : begin_(other.begin_), end_(other.end_), ptr_(other.ptr_),
-        initial_capacity_(other.initial_capacity_) {
-    other.begin_ = other.end_ = other.ptr_ = 0;
+      : _begin(other._begin), _end(other._end), _ptr(other._ptr),
+        _initial_capacity(other._initial_capacity) {
+    other._begin = other._end = other._ptr = 0;
   }
   Arena& operator=(this Arena& self YACSL_LIFETIMEBOUND,
                    Arena&&          other) noexcept {
-    self.begin_            = other.begin_;
-    self.end_              = other.end_;
-    self.ptr_              = other.ptr_;
-    self.initial_capacity_ = other.initial_capacity_;
-    other.begin_ = other.end_ = other.ptr_ = 0;
+    self._begin            = other._begin;
+    self._end              = other._end;
+    self._ptr              = other._ptr;
+    self._initial_capacity = other._initial_capacity;
+    other._begin = other._end = other._ptr = 0;
     return self;
   }
 
@@ -74,40 +74,40 @@ public:
   [[nodiscard]] RawMemory<SizeT>
   allocate(this Arena& self, RawMemory<SizeT>::Layout layout) noexcept {
     auto u_align = static_cast<usize>(layout.align);
-    uptr top     = self.ptr_;
+    uptr top     = self._ptr;
     top          = math::round_up_to_multiple(top, u_align);
     uptr ret     = top;
     top += layout.size;
 
-    if (top > self.end_) [[unlikely]] {
-      self.reserve(static_cast<usize>(self.end_ - self.begin_) * 2 +
+    if (top > self._end) [[unlikely]] {
+      self.reserve(static_cast<usize>(self._end - self._begin) * 2 +
                    layout.size);
 
-      top = self.ptr_;
+      top = self._ptr;
       top = math::round_up_to_multiple(top, u_align);
       ret = top;
       top += layout.size;
     }
 
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    self.ptr_ = top;
+    self._ptr = top;
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
     return {.data = reinterpret_cast<void*>(ret), .layout = layout};
   }
 
   void deallocate(this Arena& self, RawMemory<SizeT> mem) noexcept {
-    if (reinterpret_cast<uptr>(mem.data) + mem.layout.size == self.ptr_) {
-      self.ptr_ = reinterpret_cast<uptr>(mem.data);
+    if (reinterpret_cast<uptr>(mem.data) + mem.layout.size == self._ptr) {
+      self._ptr = reinterpret_cast<uptr>(mem.data);
     }
   }
 
   [[nodiscard]] RawMemory<SizeT> reallocate_nocopy(this Arena&      self,
                                                    RawMemory<SizeT> mem,
                                                    SizeT new_size) noexcept {
-    auto new_ptr = self.ptr_ + new_size - mem.layout.size;
-    if (reinterpret_cast<uptr>(mem.data) + mem.layout.size == self.ptr_ &&
-        new_ptr <= self.end_) {
-      self.ptr_ = new_ptr;
+    auto new_ptr = self._ptr + new_size - mem.layout.size;
+    if (reinterpret_cast<uptr>(mem.data) + mem.layout.size == self._ptr &&
+        new_ptr <= self._end) {
+      self._ptr = new_ptr;
       return {
           .data   = mem.data,
           .layout = {.size = new_size, .align = mem.layout.align},
@@ -125,7 +125,7 @@ public:
   class Scope {
   public:
     explicit Scope(YACSL_LIFETIMEBOUND Arena& arena)
-        : arena_(arena), ptr_(arena.ptr_) {}
+        : _arena(arena), _ptr(arena._ptr) {}
     Scope(Scope const&)     = delete;
     Scope(Scope&&) noexcept = delete;
     ~Scope() noexcept YACSL_API;
@@ -133,8 +133,8 @@ public:
     Scope& operator=(Scope&&) noexcept = delete;
 
   private:
-    Arena& arena_;
-    uptr   ptr_;
+    Arena& _arena;
+    uptr   _ptr;
   };
 
 private:
@@ -142,10 +142,10 @@ private:
   void free_all(this Arena& self) noexcept YACSL_API;
 
 private:
-  uptr  begin_            = 0;
-  uptr  end_              = 0;
-  uptr  ptr_              = 0;
-  usize initial_capacity_ = 64 * utils::KiB;
+  uptr  _begin            = 0;
+  uptr  _end              = 0;
+  uptr  _ptr              = 0;
+  usize _initial_capacity = 64 * utils::KiB;
 };
 
 using MainArenaAllocator    = SingletonAllocator<Arena, "main", true>;

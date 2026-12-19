@@ -37,42 +37,42 @@ public:
   [[nodiscard]] constexpr char const* end_parse(this FormatStringParser& self);
 
 private:
-  alignas(16) char const* fmt_ = nullptr;
+  alignas(16) char const* _fmt = nullptr;
 };
 
-constexpr FormatStringParser::FormatStringParser(char const* fmt) : fmt_(fmt) {
-  if (*fmt_ != '{') {
+constexpr FormatStringParser::FormatStringParser(char const* fmt) : _fmt(fmt) {
+  if (*_fmt != '{') {
     debug::detail::extern_log_error(
         "FormatStringParser called on a string that doesn't start with '{'.");
   }
 
-  ++fmt_;
+  ++_fmt;
 
-  if (*fmt_ == '\0') {
+  if (*_fmt == '\0') {
     debug::detail::extern_log_error("'{' without '}' in format string.");
   }
 }
 
 constexpr bool FormatStringParser::skip(this FormatStringParser& self,
                                         char                     chr) noexcept {
-  if (*self.fmt_ == chr) {
-    ++self.fmt_;
+  if (*self._fmt == chr) {
+    ++self._fmt;
     return true;
   }
   return false;
 }
 
 constexpr char FormatStringParser::check_fill(this FormatStringParser& self) {
-  if (self.fmt_[0] == '}') {
-    if (self.fmt_[1] == '}') {
-      self.fmt_ += 2;
+  if (self._fmt[0] == '}') {
+    if (self._fmt[1] == '}') {
+      self._fmt += 2;
       return '}';
     }
     return ' ';
   }
-  if (*self.fmt_ == '0' || self.fmt_[1] == '>' || self.fmt_[1] == '<' ||
-      self.fmt_[1] == '^') {
-    return *self.fmt_++;
+  if (*self._fmt == '0' || self._fmt[1] == '>' || self._fmt[1] == '<' ||
+      self._fmt[1] == '^') {
+    return *self._fmt++;
   }
   return ' ';
 }
@@ -105,15 +105,15 @@ FormatStringParser::check_sign(this FormatStringParser& self) {
 }
 
 constexpr u32 FormatStringParser::check_width(this FormatStringParser& self) {
-  char const* begin = self.fmt_;
-  self.fmt_         = fmt::num_end(self.fmt_);
-  return atoi<u32>(begin, self.fmt_);
+  char const* begin = self._fmt;
+  self._fmt         = fmt::num_end(self._fmt);
+  return atoi<u32>(begin, self._fmt);
 }
 
 constexpr u32
 FormatStringParser::check_precision(this FormatStringParser& self) {
-  if (*self.fmt_ == '.') {
-    ++self.fmt_;
+  if (*self._fmt == '.') {
+    ++self._fmt;
     return self.check_width();
   }
   return 0;
@@ -133,16 +133,16 @@ FormatStringParser::check_option(this FormatStringParser& self,
 
 constexpr char const*
 FormatStringParser::end_parse(this FormatStringParser& self) {
-  if (*self.fmt_ == '\0') {
+  if (*self._fmt == '\0') {
     debug::detail::extern_log_error(
         "Expected '}' before '\\0' in format string.");
   }
-  if (*self.fmt_ != '}') {
+  if (*self._fmt != '}') {
     debug::detail::extern_log_error("Invalid format string.");
   }
 
-  ++self.fmt_;
-  return self.fmt_;
+  ++self._fmt;
+  return self._fmt;
 }
 
 } // namespace yacsl::fmt

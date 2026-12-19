@@ -14,58 +14,58 @@ namespace yacsl::debug {
 //   containers::String const& demangle(this Demangler&    self,
 //                                      ranges::StringView mangled_func)
 //                                      noexcept {
-//     self.mangled_       = mangled_func.begin();
-//     self.has_templates_ = false;
-//     self.demangled_.clear();
+//     self._mangled       = mangled_func.begin();
+//     self._has_templates = false;
+//     self._demangled.clear();
 //
 //     if (!self.skip("_Z")) {
-//       self.demangled_ += self.mangled_;
-//       return self.demangled_;
+//       self._demangled += self._mangled;
+//       return self._demangled;
 //     }
 //     self.demangle_string();
 //
 //     // There is no substitute for the whole function name for some reason.
-//     self.substitutes_.pop();
+//     self._substitutes.pop();
 //
 //     containers::String return_type;
 //
-//     bool has_templates = self.has_templates_;
+//     bool has_templates = self._has_templates;
 //
 //     if (has_templates) {
-//       containers::String func = memory::move(self.demangled_);
+//       containers::String func = memory::move(self._demangled);
 //       self.demangle_type();
-//       return_type     = memory::move(self.demangled_);
-//       self.demangled_ = func;
+//       return_type     = memory::move(self._demangled);
+//       self._demangled = func;
 //     }
 //
-//     self.demangled_ += '(';
-//     if (*self.mangled_ == 'v' && self.mangled_ + 1 == mangled_func.end()) {
-//       ++self.mangled_;
+//     self._demangled += '(';
+//     if (*self._mangled == 'v' && self._mangled + 1 == mangled_func.end()) {
+//       ++self._mangled;
 //     }
-//     if (self.mangled_ != mangled_func.end()) {
+//     if (self._mangled != mangled_func.end()) {
 //       for (;;) {
 //         self.demangle_type();
-//         if (self.mangled_ == mangled_func.end()) {
+//         if (self._mangled == mangled_func.end()) {
 //           break;
 //         }
-//         self.demangled_ += ", ";
+//         self._demangled += ", ";
 //       }
 //     }
-//     self.demangled_ += ')';
+//     self._demangled += ')';
 //
 //     if (has_templates) {
-//       containers::String func = memory::move(self.demangled_);
-//       self.demangled_               = memory::move(return_type);
-//       self.demangled_ += ' ';
-//       self.demangled_ += func;
+//       containers::String func = memory::move(self._demangled);
+//       self._demangled               = memory::move(return_type);
+//       self._demangled += ' ';
+//       self._demangled += func;
 //     }
 //
-//     return self.demangled_;
+//     return self._demangled;
 //   }
 //
 // private:
 //   void demangle_string(this Demangler& self) noexcept {
-//     self.substitute_beginings_.push(self.demangled_.len());
+//     self._substitute_beginings.push(self._demangled.len());
 //     bool is_nested = self.skip('N');
 //
 //     for (bool is_first = true;; is_first = false) {
@@ -73,86 +73,86 @@ namespace yacsl::debug {
 //       bool const    is_substituted = self.is_substitution();
 //
 //       if (!is_first) {
-//         self.demangled_ += "::";
+//         self._demangled += "::";
 //       }
 //
 //       if (is_substituted) {
-//         self.demangled_ += self.substitution();
+//         self._demangled += self.substitution();
 //       } else {
 //         self.skip('L');
 //
-//         char const* end = fmt::num_end(self.mangled_);
-//         auto const  len = fmt::atoi<usize>(self.mangled_, end);
+//         char const* end = fmt::num_end(self._mangled);
+//         auto const  len = fmt::atoi<usize>(self._mangled, end);
 //
 //         ranges::StringView const     chunk(end, len);
 //         constexpr ranges::StringView anonymous_ns = "_GLOBAL__N_";
 //         if (chunk.len() >= anonymous_ns.len() &&
 //             ranges::StringView(chunk.data(), anonymous_ns.len()) ==
 //                 anonymous_ns) {
-//           self.demangled_ += "(anonymous namespace)";
+//           self._demangled += "(anonymous namespace)";
 //         } else {
-//           self.demangled_ += chunk;
+//           self._demangled += chunk;
 //         }
-//         self.mangled_ = chunk.end();
+//         self._mangled = chunk.end();
 //       }
 //
 //       for (Modules::Submodule const submodule : modules.submodules) {
 //         if (submodule.is_substitution) {
 //           continue;
 //         }
-//         self.substitutes_.push(self.demangled_.len() + 1,
+//         self._substitutes.push(self._demangled.len() + 1,
 //                                        submodule.end +
-//                                        self.demangled_.len());
+//                                        self._demangled.len());
 //       }
 //       if (!is_substituted) {
-//         self.substitutes_.push(
-//             self.substitute_beginings_[self.substitute_beginings_.len() -
-//             1], self.demangled_.len());
+//         self._substitutes.push(
+//             self._substitute_beginings[self._substitute_beginings.len() -
+//             1], self._demangled.len());
 //       }
-//       self.demangled_ += modules.module_string;
+//       self._demangled += modules.module_string;
 //
-//       if (*self.mangled_ == 'I') {
+//       if (*self._mangled == 'I') {
 //         self.demangle_template_args();
-//         self.substitutes_.push(
-//             self.substitute_beginings_[self.substitute_beginings_.len() -
-//             1], self.demangled_.len());
+//         self._substitutes.push(
+//             self._substitute_beginings[self._substitute_beginings.len() -
+//             1], self._demangled.len());
 //       }
 //
 //       if (!is_nested || self.skip('E')) {
 //         break;
 //       }
 //     }
-//     self.substitute_beginings_.pop();
+//     self._substitute_beginings.pop();
 //   }
 //
 //   void demangle_type(this Demangler& self) noexcept {
 //     ranges::StringView qualifiers = self.get_mangled_qualifiers();
 //
-//     if (self.mangled_[0] == 'D' && self.mangled_[1] == 'p') {
+//     if (self._mangled[0] == 'D' && self._mangled[1] == 'p') {
 //       self.demangle_template_parameter_pack(qualifiers);
 //       return;
 //     }
 //
-//     if (*self.mangled_ == 'A') {
+//     if (*self._mangled == 'A') {
 //       self.demangle_array_type(qualifiers);
 //       return;
 //     }
 //     if (self.skip('T')) {
 //       usize       index = 0;
-//       char const* end   = self.mangled_;
-//       if (*self.mangled_ != '_') {
-//         end   = fmt::num_end(self.mangled_);
-//         index = fmt::atoi<usize>(self.mangled_, end) + 1;
+//       char const* end   = self._mangled;
+//       if (*self._mangled != '_') {
+//         end   = fmt::num_end(self._mangled);
+//         index = fmt::atoi<usize>(self._mangled, end) + 1;
 //       }
-//       if (index < self.template_args_.len()) {
-//         self.demangled_.append(
-//             &self.demangled_[self.template_args_[index].begin],
-//             self.template_args_[index].end -
-//             self.template_args_[index].begin);
+//       if (index < self._template_args.len()) {
+//         self._demangled.append(
+//             &self._demangled[self._template_args[index].begin],
+//             self._template_args[index].end -
+//             self._template_args[index].begin);
 //       }
-//       self.mangled_ = end + 1;
-//     } else if ((*self.mangled_ >= '0' && *self.mangled_ <= '9') ||
-//                *self.mangled_ == 'N' || *self.mangled_ == 'W' ||
+//       self._mangled = end + 1;
+//     } else if ((*self._mangled >= '0' && *self._mangled <= '9') ||
+//                *self._mangled == 'N' || *self._mangled == 'W' ||
 //                self.is_substitution()) {
 //       self.demangle_string();
 //     } else {
@@ -165,31 +165,31 @@ namespace yacsl::debug {
 //   demangle_template_parameter_pack(this Demangler&    self,
 //                                    ranges::StringView qualifiers) noexcept {
 //     using yacsl::ranges::operator""_sv;
-//     self.mangled_ += "Dp"_sv.len();
-//     if (*self.mangled_ == 'T') {
+//     self._mangled += "Dp"_sv.len();
+//     if (*self._mangled == 'T') {
 //       self.demangle_type();
 //       self.demangle_type_qualifiers(qualifiers);
 //     } else {
 //       self.demangle_type();
 //       self.demangle_type_qualifiers(qualifiers);
-//       self.demangled_ += "...";
+//       self._demangled += "...";
 //     }
 //   }
 //
 //   void demangle_array_type(this Demangler&    self,
 //                            ranges::StringView qualifiers) noexcept {
-//     ++self.mangled_;
-//     char const*              end = fmt::num_end(self.mangled_);
-//     ranges::StringView const arr_len(self.mangled_, end);
-//     self.mangled_ = end + 1;
+//     ++self._mangled;
+//     char const*              end = fmt::num_end(self._mangled);
+//     ranges::StringView const arr_len(self._mangled, end);
+//     self._mangled = end + 1;
 //     self.demangle_type();
 //     ranges::StringView prefix = " [";
 //     if (qualifiers.len() > 0) {
-//       self.demangled_ += " (";
+//       self._demangled += " (";
 //       self.demangle_type_qualifiers(qualifiers);
 //       prefix = ") [";
 //     }
-//     char* data = self.demangled_.grow(prefix.len() + arr_len.len() + 1);
+//     char* data = self._demangled.grow(prefix.len() + arr_len.len() + 1);
 //     memory::copy(prefix.slice(), data);
 //     memory::copy(arr_len.slice(), data + prefix.len());
 //     data[prefix.len() + arr_len.len()] = ']';
@@ -201,19 +201,19 @@ namespace yacsl::debug {
 //     {
 //       switch (*it) {
 //       case 'K':
-//         self.demangled_ += " const";
+//         self._demangled += " const";
 //         break;
 //       case 'V':
-//         self.demangled_ += " volatile";
+//         self._demangled += " volatile";
 //         break;
 //       case 'P':
-//         self.demangled_ += '*';
+//         self._demangled += '*';
 //         break;
 //       case 'R':
-//         self.demangled_ += '&';
+//         self._demangled += '&';
 //         break;
 //       case 'O':
-//         self.demangled_ += "&&";
+//         self._demangled += "&&";
 //         break;
 //       default:
 //         break;
@@ -222,28 +222,28 @@ namespace yacsl::debug {
 //   }
 //
 //   ranges::StringView get_mangled_qualifiers(this Demangler& self) noexcept {
-//     char const* begin = self.mangled_;
-//     while (*self.mangled_ == 'K' || *self.mangled_ == 'V' ||
-//            *self.mangled_ == 'P' || *self.mangled_ == 'R' ||
-//            *self.mangled_ == 'O') {
-//       ++self.mangled_;
+//     char const* begin = self._mangled;
+//     while (*self._mangled == 'K' || *self._mangled == 'V' ||
+//            *self._mangled == 'P' || *self._mangled == 'R' ||
+//            *self._mangled == 'O') {
+//       ++self._mangled;
 //     }
-//     return {begin, self.mangled_};
+//     return {begin, self._mangled};
 //   }
 //
 //   void demangle_template_args(this Demangler& self) noexcept {
-//     self.has_templates_ = true;
-//     ++self.mangled_;
-//     self.demangled_ += '<';
+//     self._has_templates = true;
+//     ++self._mangled;
+//     self._demangled += '<';
 //
 //     if (self.skip('E')) {
-//       self.demangled_ += '>';
+//       self._demangled += '>';
 //       return;
 //     }
 //
-//     ++self.template_nesting_level_;
+//     ++self._template_nesting_level;
 //     for (;;) {
-//       usize arg_begin = self.demangled_.len();
+//       usize arg_begin = self._demangled.len();
 //       if (self.skip('J')) {
 //         if (!self.skip('E')) {
 //           for (;;) {
@@ -251,123 +251,123 @@ namespace yacsl::debug {
 //             if (self.skip('E')) {
 //               break;
 //             }
-//             self.demangled_ += ", ";
+//             self._demangled += ", ";
 //           }
 //         }
 //       } else {
 //         self.demangle_template_arg();
 //       }
-//       if (self.template_nesting_level_ == 1) {
-//         self.template_args_.push(arg_begin, self.demangled_.len());
+//       if (self._template_nesting_level == 1) {
+//         self._template_args.push(arg_begin, self._demangled.len());
 //       }
 //       if (self.skip('E')) {
 //         break;
 //       }
-//       if (arg_begin != self.demangled_.len()) {
-//         self.demangled_ += ", ";
+//       if (arg_begin != self._demangled.len()) {
+//         self._demangled += ", ";
 //       }
 //     }
-//     --self.template_nesting_level_;
-//     self.demangled_ += '>';
+//     --self._template_nesting_level;
+//     self._demangled += '>';
 //   }
 //
 //   void demangle_template_arg(this Demangler& self) noexcept {
-//     if (*self.mangled_ == 'L') {
+//     if (*self._mangled == 'L') {
 //       self.demangle_litteral();
 //     } else if (self.skip('X')) {
-//       while (*self.mangled_ != 'E') {
+//       while (*self._mangled != 'E') {
 //         self.demangle_expression();
 //       }
-//       ++self.mangled_;
+//       ++self._mangled;
 //     } else {
 //       self.demangle_type();
 //     }
 //   }
 //
 //   void demangle_litteral(this Demangler& self) noexcept {
-//     ++self.mangled_;
-//     switch (*self.mangled_) {
+//     ++self._mangled;
+//     switch (*self._mangled) {
 //     case 'i':
-//       ++self.mangled_;
-//       self.demangle_until_E();
+//       ++self._mangled;
+//       self._demangle_untilE();
 //       break;
 //     case 'j':
-//       ++self.mangled_;
-//       self.demangle_until_E();
-//       self.demangled_ += 'u';
+//       ++self._mangled;
+//       self._demangle_untilE();
+//       self._demangled += 'u';
 //       break;
 //     case 'l':
-//       ++self.mangled_;
-//       self.demangle_until_E();
-//       self.demangled_ += 'l';
+//       ++self._mangled;
+//       self._demangle_untilE();
+//       self._demangled += 'l';
 //       break;
 //     case 'm':
-//       ++self.mangled_;
-//       self.demangle_until_E();
-//       self.demangled_ += "ul";
+//       ++self._mangled;
+//       self._demangle_untilE();
+//       self._demangled += "ul";
 //       break;
 //     case 'x':
-//       ++self.mangled_;
-//       self.demangle_until_E();
-//       self.demangled_ += "ll";
+//       ++self._mangled;
+//       self._demangle_untilE();
+//       self._demangled += "ll";
 //       break;
 //     case 'y':
-//       ++self.mangled_;
-//       self.demangle_until_E();
-//       self.demangled_ += "ull";
+//       ++self._mangled;
+//       self._demangle_untilE();
+//       self._demangled += "ull";
 //       break;
 //     default:
-//       self.demangled_ += '(';
+//       self._demangled += '(';
 //       self.demangle_type();
-//       self.demangled_ += ')';
-//       self.demangle_until_E();
+//       self._demangled += ')';
+//       self._demangle_untilE();
 //       break;
 //     }
 //   }
 //
-//   void demangle_until_E(this Demangler& self) noexcept {
-//     char const* begin = self.mangled_;
-//     while (*self.mangled_ != 'E') {
-//       ++self.mangled_;
+//   void _demangle_untilE(this Demangler& self) noexcept {
+//     char const* begin = self._mangled;
+//     while (*self._mangled != 'E') {
+//       ++self._mangled;
 //     }
-//     self.demangled_ += ranges::StringView{begin, self.mangled_};
-//     ++self.mangled_;
+//     self._demangled += ranges::StringView{begin, self._mangled};
+//     ++self._mangled;
 //   }
 //
 //   void demangle_expression(this Demangler& self) noexcept {
 //     if (self.skip("tl")) {
 //       self.demangle_type_litteral();
 //     } else if (self.skip("sP")) {
-//       self.demangled_ += "sizeof ...(";
-//       while (*self.mangled_ != 'E') {
+//       self._demangled += "sizeof ...(";
+//       while (*self._mangled != 'E') {
 //         self.demangle_template_arg();
 //       }
-//       ++self.mangled_;
-//       self.demangled_ += ')';
+//       ++self._mangled;
+//       self._demangled += ')';
 //     }
 //   }
 //
 //   void demangle_type_litteral(this Demangler& self) noexcept {
 //     self.demangle_type();
-//     self.demangled_ += '{';
+//     self._demangled += '{';
 //     for (;;) {
-//       if (*self.mangled_ == 'L') {
+//       if (*self._mangled == 'L') {
 //         self.demangle_litteral();
 //       }
 //       self.demangle_expression();
 //       if (self.skip('E')) {
 //         break;
 //       }
-//       self.demangled_ += ", ";
+//       self._demangled += ", ";
 //     }
-//     self.demangled_ += '}';
+//     self._demangled += '}';
 //   }
 //
 //   [[nodiscard]] bool is_substitution(this Demangler const& self) noexcept {
-//     return self.mangled_[0] == 'S' &&
-//            (self.mangled_[1] == '_' ||
-//             (self.mangled_[1] >= '0' && self.mangled_[1] <= '9') ||
-//             (self.mangled_[1] >= 'A' && self.mangled_[1] <= 'Z'));
+//     return self._mangled[0] == 'S' &&
+//            (self._mangled[1] == '_' ||
+//             (self._mangled[1] >= '0' && self._mangled[1] <= '9') ||
+//             (self._mangled[1] >= 'A' && self._mangled[1] <= 'Z'));
 //   }
 //
 //   [[nodiscard]] ranges::StringView substitution(this Demangler& self)
@@ -378,23 +378,23 @@ namespace yacsl::debug {
 //     if (!self.skip('_')) {
 //       index = 1;
 //       for (;;) {
-//         if (*self.mangled_ <= '9') {
-//           index += static_cast<usize>(*self.mangled_) - '0';
+//         if (*self._mangled <= '9') {
+//           index += static_cast<usize>(*self._mangled) - '0';
 //         } else {
-//           index += static_cast<usize>(*self.mangled_) - 'A' + 10;
+//           index += static_cast<usize>(*self._mangled) - 'A' + 10;
 //         }
-//         ++self.mangled_;
+//         ++self._mangled;
 //         if (self.skip('_')) {
 //           break;
 //         }
 //         index *= 36;
 //       }
 //     }
-//     if (index >= self.substitutes_.len()) {
-//       return {self.demangled_.data(), static_cast<usize>(0)};
+//     if (index >= self._substitutes.len()) {
+//       return {self._demangled.data(), static_cast<usize>(0)};
 //     }
-//     return {&self.demangled_[self.substitutes_[index].begin],
-//             self.substitutes_[index].end - self.substitutes_[index].begin};
+//     return {&self._demangled[self._substitutes[index].begin],
+//             self._substitutes[index].end - self._substitutes[index].begin};
 //   }
 //
 //   struct Modules {
@@ -415,18 +415,18 @@ namespace yacsl::debug {
 //         if (!self.is_substitution()) {
 //           break;
 //         }
-//         char const*              before_sub = self.mangled_;
+//         char const*              before_sub = self._mangled;
 //         ranges::StringView const sub        = self.substitution();
-//         if (sub.data() == self.demangled_.data() || sub.data()[-1] != '@') {
-//           self.mangled_ = before_sub;
+//         if (sub.data() == self._demangled.data() || sub.data()[-1] != '@') {
+//           self._mangled = before_sub;
 //           break;
 //         }
 //         to_add = sub;
 //       } else {
-//         char const* end = fmt::num_end(self.mangled_);
-//         auto const  len = fmt::atoi<usize>(self.mangled_, end);
-//         self.mangled_   = end + len;
-//         to_add          = ranges::StringView(end, self.mangled_);
+//         char const* end = fmt::num_end(self._mangled);
+//         auto const  len = fmt::atoi<usize>(self._mangled, end);
+//         self._mangled   = end + len;
+//         to_add          = ranges::StringView(end, self._mangled);
 //       }
 //
 //       char* bytes = ret.module_string.grow(to_add.len() + 1);
@@ -446,145 +446,145 @@ namespace yacsl::debug {
 //   // NOLINTNEXTLINE(google-readability-function-size)
 //   void demangle_builtin_type_id(this Demangler& self) noexcept {
 //     using yacsl::ranges::operator""_sv;
-//     switch (*self.mangled_) {
+//     switch (*self._mangled) {
 //     case 'v':
-//       self.demangled_ += "void";
+//       self._demangled += "void";
 //       break;
 //     case 'w':
-//       self.demangled_ += "wchar_t";
+//       self._demangled += "wchar_t";
 //       break;
 //     case 'b':
-//       self.demangled_ += "bool";
+//       self._demangled += "bool";
 //       break;
 //     case 'c':
-//       self.demangled_ += "char";
+//       self._demangled += "char";
 //       break;
 //     case 'a':
-//       self.demangled_ += "signed char";
+//       self._demangled += "signed char";
 //       break;
 //     case 'h':
-//       self.demangled_ += "unsigned char";
+//       self._demangled += "unsigned char";
 //       break;
 //     case 's':
-//       self.demangled_ += "short";
+//       self._demangled += "short";
 //       break;
 //     case 't':
-//       self.demangled_ += "unsigned short";
+//       self._demangled += "unsigned short";
 //       break;
 //     case 'i':
-//       self.demangled_ += "int";
+//       self._demangled += "int";
 //       break;
 //     case 'j':
-//       self.demangled_ += "unsigned int";
+//       self._demangled += "unsigned int";
 //       break;
 //     case 'l':
-//       self.demangled_ += "long";
+//       self._demangled += "long";
 //       break;
 //     case 'm':
-//       self.demangled_ += "unsigned long";
+//       self._demangled += "unsigned long";
 //       break;
 //     case 'x':
-//       self.demangled_ += "long long";
+//       self._demangled += "long long";
 //       break;
 //     case 'y':
-//       self.demangled_ += "unsigned long long";
+//       self._demangled += "unsigned long long";
 //       break;
 //     case 'n':
-//       self.demangled_ += "__int128";
+//       self._demangled += "__int128";
 //       break;
 //     case 'o':
-//       self.demangled_ += "unsigned __int128";
+//       self._demangled += "unsigned __int128";
 //       break;
 //     case 'f':
-//       self.demangled_ += "float";
+//       self._demangled += "float";
 //       break;
 //     case 'd':
-//       self.demangled_ += "double";
+//       self._demangled += "double";
 //       break;
 //     case 'e':
-//       self.demangled_ += "long double";
+//       self._demangled += "long double";
 //       break;
 //     case 'g':
-//       self.demangled_ += "__float128 (ABI extension)";
+//       self._demangled += "__float128 (ABI extension)";
 //       break;
 //     case 'z':
-//       self.demangled_ += "...";
+//       self._demangled += "...";
 //       break;
 //     case 'D':
-//       switch (self.mangled_[1]) {
+//       switch (self._mangled[1]) {
 //       case 'u':
-//         self.demangled_ += "char8_t";
-//         ++self.mangled_;
+//         self._demangled += "char8_t";
+//         ++self._mangled;
 //         break;
 //       case 's':
-//         self.demangled_ += "char16_t";
-//         ++self.mangled_;
+//         self._demangled += "char16_t";
+//         ++self._mangled;
 //         break;
 //       case 'i':
-//         self.demangled_ += "char32_t";
-//         ++self.mangled_;
+//         self._demangled += "char32_t";
+//         ++self._mangled;
 //         break;
 //       case 'h':
-//         self.demangled_ += "_Float16";
-//         ++self.mangled_;
+//         self._demangled += "_Float16";
+//         ++self._mangled;
 //         break;
 //       default:
-//         if (self.mangled_[3] == '6') {
-//           self.demangled_ += "_Float16";
-//           self.mangled_ += "DF16_"_sv.len() - 1;
-//         } else if (self.mangled_[2] == '3') {
-//           self.demangled_ += "_Float32";
-//           self.mangled_ += "DF32_"_sv.len() - 1;
-//         } else if (self.mangled_[2] == '6') {
-//           self.demangled_ += "_Float64";
-//           self.mangled_ += "DF64_"_sv.len() - 1;
-//         } else if (self.mangled_[2] == '1') {
-//           self.demangled_ += "_Float128";
-//           self.mangled_ += "DF128_"_sv.len() - 1;
+//         if (self._mangled[3] == '6') {
+//           self._demangled += "_Float16";
+//           self._mangled += "DF16_"_sv.len() - 1;
+//         } else if (self._mangled[2] == '3') {
+//           self._demangled += "_Float32";
+//           self._mangled += "DF32_"_sv.len() - 1;
+//         } else if (self._mangled[2] == '6') {
+//           self._demangled += "_Float64";
+//           self._mangled += "DF64_"_sv.len() - 1;
+//         } else if (self._mangled[2] == '1') {
+//           self._demangled += "_Float128";
+//           self._mangled += "DF128_"_sv.len() - 1;
 //         }
-//         if (self.mangled_[4] == 'x') {
-//           self.demangled_ += 'x';
-//           ++self.mangled_;
+//         if (self._mangled[4] == 'x') {
+//           self._demangled += 'x';
+//           ++self._mangled;
 //         }
 //       }
 //       break;
 //     default:
 //       break;
 //     }
-//     ++self.mangled_;
+//     ++self._mangled;
 //   }
 //
 //   bool skip(this Demangler& self, char chr) noexcept {
-//     if (*self.mangled_ == chr) {
-//       ++self.mangled_;
+//     if (*self._mangled == chr) {
+//       ++self._mangled;
 //       return true;
 //     }
 //     return false;
 //   }
 //
 //   bool skip(this Demangler& self, ranges::StringView str) noexcept {
-//     if (ranges::StringView(self.mangled_, self.mangled_ + str.len()) == str)
+//     if (ranges::StringView(self._mangled, self._mangled + str.len()) == str)
 //     {
-//       self.mangled_ += str.len();
+//       self._mangled += str.len();
 //       return true;
 //     }
 //     return false;
 //   }
 //
 // private:
-//   containers::String demangled_;
+//   containers::String _demangled;
 //   struct Range {
 //     alignas(16) usize begin;
 //     usize end;
 //   };
-//   containers::Vector<Range> substitutes_;
-//   containers::Vector<usize> substitute_beginings_;
-//   containers::Vector<Range> template_args_;
-//   char const*               mangled_ = nullptr;
+//   containers::Vector<Range> _substitutes;
+//   containers::Vector<usize> _substitute_beginings;
+//   containers::Vector<Range> _template_args;
+//   char const*               _mangled = nullptr;
 //
-//   usize template_nesting_level_ = 0;
+//   usize _template_nesting_level = 0;
 //
-//   bool has_templates_ = false;
+//   bool _has_templates = false;
 // };
 // } // namespace
 

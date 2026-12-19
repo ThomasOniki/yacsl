@@ -17,31 +17,31 @@ namespace yacsl::debug {
 
 StackTrace StackTrace::current() noexcept {
   StackTrace ret;
-  ret.addresses_.resize(ret.addresses_.capacity());
+  ret._addresses.resize(ret._addresses.capacity());
   DWORD size =
-      RtlCaptureStackBackTrace(0, static_cast<DWORD>(ret.addresses_.len()),
-                               ret.addresses_.data(), nullptr);
-  while (size == ret.addresses_.len()) {
-    ret.addresses_.resize(ret.addresses_.capacity() * 2);
+      RtlCaptureStackBackTrace(0, static_cast<DWORD>(ret._addresses.len()),
+                               ret._addresses.data(), nullptr);
+  while (size == ret._addresses.len()) {
+    ret._addresses.resize(ret._addresses.capacity() * 2);
     size = RtlCaptureStackBackTrace(
-        size, static_cast<DWORD>(ret.addresses_.len()) - size,
-        ret.addresses_.data(), nullptr);
+        size, static_cast<DWORD>(ret._addresses.len()) - size,
+        ret._addresses.data(), nullptr);
   }
-  ret.addresses_.resize(size);
+  ret._addresses.resize(size);
   return ret;
 }
 
 containers::Vector<StackTraceEntry, 16> const&
 StackTrace::compute_entries(this StackTrace const& self) noexcept {
-  if (self.entries_.len() == self.addresses_.len()) {
-    return self.entries_;
+  if (self._entries.len() == self._addresses.len()) {
+    return self._entries;
   }
-  self.entries_.resize(self.addresses_.len());
-  for (usize i = 0; i < self.addresses_.len(); ++i) {
+  self._entries.resize(self._addresses.len());
+  for (usize i = 0; i < self._addresses.len(); ++i) {
     HMODULE module = nullptr;
     os::windows::try_win32(
         GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
-                           static_cast<LPCSTR>(self.addresses_[i]), &module));
+                           static_cast<LPCSTR>(self._addresses[i]), &module));
 
     containers::String module_name;
     module_name.resize(128);
@@ -62,14 +62,14 @@ StackTrace::compute_entries(this StackTrace const& self) noexcept {
 
     FreeLibrary(module);
 
-    self.entries_[i] = {
+    self._entries[i] = {
         .caller       = containers::String(),
         .object       = memory::move(module_name),
         .base_address = info.lpBaseOfDll,
-        .address      = self.addresses_[i],
+        .address      = self._addresses[i],
     };
   }
-  return self.entries_;
+  return self._entries;
 }
 
 } // namespace yacsl::debug

@@ -24,31 +24,31 @@ public:
   YACSL_NOINLINE static StackTrace current() noexcept YACSL_API;
 
   // Only call this when you actually need it. Computing the entries is non
-  // trivial and can be done at any time as long as this->ptrs_ was gotten at
+  // trivial and can be done at any time as long as this->_ptrs was gotten at
   // the right time.
   containers::Vector<StackTraceEntry, 16> const& compute_entries(
       this StackTrace const& self YACSL_LIFETIMEBOUND) noexcept YACSL_API;
 
   [[nodiscard]] constexpr ranges::Slice<const StackTraceEntry>
   entries(this StackTrace const& self) noexcept {
-    return self.entries_.slice();
+    return self._entries.slice();
   }
 
   containers::Vector<StackTraceEntry, 16> const&
   compute_entries(this StackTrace&& self YACSL_LIFETIMEBOUND) noexcept {
     self.compute_entries();
-    return memory::move(self).entries_;
+    return memory::move(self)._entries;
   }
 
   void format_to(this StackTrace const& self,
                  containers::String&    buf) noexcept {
     self.compute_entries();
-    for (usize i = 1; i < self.entries_.len(); ++i) {
+    for (usize i = 1; i < self._entries.len(); ++i) {
       fmt::format_to(buf, "#{} {} in {} ({}+{#x})\n", i,
-                     self.entries_[i].address, self.entries_[i].caller,
-                     self.entries_[i].object,
-                     static_cast<u8*>(self.entries_[i].address) -
-                         static_cast<u8*>(self.entries_[i].base_address));
+                     self._entries[i].address, self._entries[i].caller,
+                     self._entries[i].object,
+                     static_cast<u8*>(self._entries[i].address) -
+                         static_cast<u8*>(self._entries[i].base_address));
     }
   }
   containers::String format(this StackTrace const& self) noexcept {
@@ -58,8 +58,8 @@ public:
   }
 
 private:
-  alignas(128) mutable containers::Vector<StackTraceEntry, 16> entries_;
-  containers::Vector<void*, 21> addresses_;
+  alignas(128) mutable containers::Vector<StackTraceEntry, 16> _entries;
+  containers::Vector<void*, 21> _addresses;
 };
 
 } // namespace yacsl::debug

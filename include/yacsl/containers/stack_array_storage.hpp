@@ -48,7 +48,7 @@ public:
   [[nodiscard]] constexpr auto*
   data(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
     return reinterpret_cast<meta::CopyCV<Self, T>*>(
-        memory::forward<Self>(self).data_.data());
+        memory::forward<Self>(self)._data.data());
   }
 
   [[nodiscard]] constexpr SizeT
@@ -97,7 +97,7 @@ public:
   }
 
 private:
-  YACSL_NO_UNIQUE_ADDRESS alignas(T) StackArray<u8, N * sizeof(T)> data_;
+  YACSL_NO_UNIQUE_ADDRESS alignas(T) StackArray<u8, N * sizeof(T)> _data;
 };
 
 } // namespace yacsl::containers

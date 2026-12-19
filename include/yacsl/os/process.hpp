@@ -34,26 +34,26 @@ private:
   public:
     constexpr StdioInit() noexcept = default;
 
-    constexpr StdioInit(StdioType type) noexcept : type_(type) {}
+    constexpr StdioInit(StdioType type) noexcept : _type(type) {}
 
     constexpr StdioInit(Input& pipe) noexcept
       requires(!IsInput)
-        : type_(TYPE_OTHER_PIPE), other_pipe_handle_(pipe.handle_) {
-      pipe.handle_ = fs::NIL_HANDLE;
+        : _type(TYPE_OTHER_PIPE), _other_pipe_handle(pipe._handle) {
+      pipe._handle = fs::NIL_HANDLE;
     }
 
     constexpr StdioInit(Output& pipe) noexcept
       requires IsInput
-        : type_(TYPE_OTHER_PIPE), other_pipe_handle_(pipe.handle_) {
-      pipe.handle_ = fs::NIL_HANDLE;
+        : _type(TYPE_OTHER_PIPE), _other_pipe_handle(pipe._handle) {
+      pipe._handle = fs::NIL_HANDLE;
     }
 
     constexpr StdioInit(char const* path, fs::OpenFlags flags) noexcept
-        : type_(TYPE_FILE), file_info_{.path = path, .flags = flags} {}
+        : _type(TYPE_FILE), _file_info{.path = path, .flags = flags} {}
     constexpr StdioInit(ranges::StringView  path,
                         fs::OpenFlags flags) noexcept
-        : type_(TYPE_FILE),
-          file_info_{
+        : _type(TYPE_FILE),
+          _file_info{
               .path =
                   containers::GenericString<char, 0,
                                             memory::MainArenaAllocator>(path)
@@ -64,15 +64,15 @@ private:
   private:
     friend class Process;
 
-    StdioType type_ = StdioType::Null;
+    StdioType _type = StdioType::Null;
     struct FileInfo {
       alignas(16) char const* path = nullptr;
       fs::OpenFlags flags    = fs::OpenFlags::None;
     };
     union {
-      FileInfo     file_info_;
-      fs::Handle other_pipe_handle_;
-      utils::Nil       dummy_ = utils::NIL;
+      FileInfo     _file_info;
+      fs::Handle _other_pipe_handle;
+      utils::Nil       _dummy = utils::NIL;
     };
 
     static constexpr auto TYPE_FILE       = StdioType{254};
@@ -100,7 +100,7 @@ public:
     Input& operator=(this Input& self, Input&&) noexcept      = default;
 
   private:
-    fs::Handle handle_ = fs::NIL_HANDLE;
+    fs::Handle _handle = fs::NIL_HANDLE;
   };
 
   class Output {
@@ -123,7 +123,7 @@ public:
     Output& operator=(this Output&, Output&&) noexcept      = default;
 
   private:
-    fs::Handle handle_ = fs::NIL_HANDLE;
+    fs::Handle _handle = fs::NIL_HANDLE;
   };
 
   Process() noexcept = default;
@@ -133,26 +133,26 @@ public:
   Process& operator=(this Process&, Process const&) = delete;
 
   Process(Process&& other) noexcept
-      : handle_(other.handle_), stdin_type_(other.stdin_type_),
-        stdout_type_(other.stdout_type_), stderr_type_(other.stderr_type_),
-        stdin_input_(memory::move(other.stdin_input_)),
-        stdout_output_(memory::move(other.stdout_output_)),
-        stderr_output_(memory::move(other.stderr_output_)) {
-    other.handle_ = NIL_PROCESS_HANDLE;
+      : _handle(other._handle), _stdin_type(other._stdin_type),
+        _stdout_type(other._stdout_type), _stderr_type(other._stderr_type),
+        _stdin_input(memory::move(other._stdin_input)),
+        _stdout_output(memory::move(other._stdout_output)),
+        _stderr_output(memory::move(other._stderr_output)) {
+    other._handle = NIL_PROCESS_HANDLE;
   }
 
   Process& operator=(this Process& self YACSL_LIFETIMEBOUND,
                      Process&&          other) noexcept {
-    debug::assert_(self.handle_ == NIL_PROCESS_HANDLE,
+    debug::assert_(self._handle == NIL_PROCESS_HANDLE,
                    "Tried to memory::move assign an active Process instance.");
-    self.handle_        = other.handle_;
-    self.stdin_type_    = other.stdin_type_;
-    self.stdout_type_   = other.stdout_type_;
-    self.stderr_type_   = other.stderr_type_;
-    self.stdin_input_   = memory::move(other.stdin_input_);
-    self.stdout_output_ = memory::move(other.stdout_output_);
-    self.stderr_output_ = memory::move(other.stderr_output_);
-    other.handle_       = NIL_PROCESS_HANDLE;
+    self._handle        = other._handle;
+    self._stdin_type    = other._stdin_type;
+    self._stdout_type   = other._stdout_type;
+    self._stderr_type   = other._stderr_type;
+    self._stdin_input   = memory::move(other._stdin_input);
+    self._stdout_output = memory::move(other._stdout_output);
+    self._stderr_output = memory::move(other._stderr_output);
+    other._handle       = NIL_PROCESS_HANDLE;
     return self;
   }
 
@@ -255,15 +255,15 @@ public:
 
   template <typename Self>
   auto&& get_stdin(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).stdin_input_;
+    return memory::forward<Self>(self)._stdin_input;
   }
   template <typename Self>
   auto&& get_stdout(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).stdout_output_;
+    return memory::forward<Self>(self)._stdout_output;
   }
   template <typename Self>
   auto&& get_stderr(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).stderr_output_;
+    return memory::forward<Self>(self)._stderr_output;
   }
 
 private:
@@ -281,17 +281,17 @@ private:
   static constexpr Handle NIL_PROCESS_HANDLE = -1;
 #endif
 
-  Handle    handle_      = NIL_PROCESS_HANDLE;
-  StdioType stdin_type_  = Input::Inherit;
-  StdioType stdout_type_ = Output::Inherit;
-  StdioType stderr_type_ = Output::Inherit;
+  Handle    _handle      = NIL_PROCESS_HANDLE;
+  StdioType _stdin_type  = Input::Inherit;
+  StdioType _stdout_type = Output::Inherit;
+  StdioType _stderr_type = Output::Inherit;
 
-  Input  stdin_input_;
-  Output stdout_output_;
-  Output stderr_output_;
+  Input  _stdin_input;
+  Output _stdout_output;
+  Output _stderr_output;
 
 #ifdef _WIN32
-  u32 group_ = 0;
+  u32 _group = 0;
 #endif
 };
 

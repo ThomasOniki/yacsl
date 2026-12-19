@@ -29,25 +29,25 @@ public:
   template <typename Self>
   [[nodiscard]] constexpr auto
   data(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).data_;
+    return memory::forward<Self>(self)._data;
   }
   template <typename Self>
   [[nodiscard]] constexpr auto&&
   operator[](this Self&& self YACSL_LIFETIMEBOUND, SizeT index) noexcept {
-    return memory::forward<Self>(self).data_[index];
+    return memory::forward<Self>(self)._data[index];
   }
 
   template <typename Self>
   [[nodiscard]] constexpr auto
   slice(this Self&& self YACSL_LIFETIMEBOUND) noexcept
       -> ranges::Slice<meta::CopyCV<Self, T>, SizeT> {
-    return {memory::forward<Self>(self).data_, static_cast<SizeT>(N)};
+    return {memory::forward<Self>(self)._data, static_cast<SizeT>(N)};
   }
   template <typename Self>
   [[nodiscard]] constexpr auto
   reversed_slice(this Self&& self YACSL_LIFETIMEBOUND) noexcept
       -> ranges::ReversedSlice<meta::CopyCV<Self, T>, SizeT> {
-    return {memory::forward<Self>(self).data_, static_cast<SizeT>(N)};
+    return {memory::forward<Self>(self)._data, static_cast<SizeT>(N)};
   }
   template <typename Self>
   [[nodiscard]] constexpr auto
@@ -63,36 +63,36 @@ public:
   template <typename Self>
   [[nodiscard]] constexpr auto&&
   first(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).data_[0];
+    return memory::forward<Self>(self)._data[0];
   }
   template <typename Self>
   [[nodiscard]] constexpr auto&&
   last(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).data_[N - 1];
+    return memory::forward<Self>(self)._data[N - 1];
   }
 
   template <typename Self>
   [[nodiscard]] constexpr auto
   begin(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).data_;
+    return memory::forward<Self>(self)._data;
   }
   template <typename Self>
   [[nodiscard]] constexpr auto
   end(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).data_ + N;
+    return memory::forward<Self>(self)._data + N;
   }
 
   template <usize I, typename Self>
   [[nodiscard]] constexpr auto&&
   get(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).data_[I];
+    return memory::forward<Self>(self)._data[I];
   }
 
   constexpr bool operator==(this StackArray const& self,
                             StackArray const&      other) noexcept = default;
 
 public:
-  T data_[N];
+  T _data[N];
 };
 
 template <typename T, meta::Integral SizeT> class StackArray<T, 0, SizeT> {

@@ -31,20 +31,20 @@ public:
   }
 
   Thread(void* func(void*), void* arg) {
-    pthread_create(&handle_, nullptr, func, arg);
+    pthread_create(&_handle, nullptr, func, arg);
   }
   Thread(void* func(void*) noexcept, void* arg) {
-    pthread_create(&handle_, nullptr, func, arg);
+    pthread_create(&_handle, nullptr, func, arg);
   }
 
   void start(this Thread& self, void* func(void*), void* arg) noexcept {
     self.join();
-    pthread_create(&self.handle_, nullptr, func, arg);
+    pthread_create(&self._handle, nullptr, func, arg);
   }
   void start(this Thread& self, void* func(void*) noexcept,
              void* arg) noexcept {
     self.join();
-    pthread_create(&self.handle_, nullptr, func, arg);
+    pthread_create(&self._handle, nullptr, func, arg);
   }
 
   template <typename Func, typename... Args>
@@ -59,7 +59,7 @@ public:
     Atomic<bool> ready = false;
     Pack         pack  = Pack(memory::forward<Func>(func), ready,
                               memory::forward<Args>(args)...);
-    pthread_create(&self.handle_, nullptr,
+    pthread_create(&self._handle, nullptr,
                    Callback<Func, meta::IndexSequenceToN<sizeof...(Args)>,
                             Args...>::callback,
                    &pack);
@@ -67,15 +67,15 @@ public:
     }
   }
 
-  Thread(Thread&& other) noexcept : handle_(other.handle_) {
-    other.handle_ = NIL_PTHREAD;
+  Thread(Thread&& other) noexcept : _handle(other._handle) {
+    other._handle = NIL_PTHREAD;
   }
   Thread(Thread const&) = delete;
 
   Thread& operator=(this Thread& self YACSL_LIFETIMEBOUND,
                     Thread&&          other) noexcept {
-    self.handle_  = other.handle_;
-    other.handle_ = NIL_PTHREAD;
+    self._handle  = other._handle;
+    other._handle = NIL_PTHREAD;
     return self;
   }
   Thread& operator=(Thread const&) = delete;
@@ -83,14 +83,14 @@ public:
   ~Thread() noexcept { join(); }
 
   [[nodiscard]] bool joinable(this Thread const& self) noexcept {
-    return self.handle_ != NIL_PTHREAD;
+    return self._handle != NIL_PTHREAD;
   }
 
   void join(this Thread& self) {
     if (self.joinable()) {
       void* result = nullptr;
-      pthread_join(self.handle_, &result);
-      self.handle_ = NIL_PTHREAD;
+      pthread_join(self._handle, &result);
+      self._handle = NIL_PTHREAD;
     }
   }
 
@@ -116,7 +116,7 @@ private:
 private:
   static constexpr pthread_t NIL_PTHREAD{};
 
-  pthread_t handle_ = NIL_PTHREAD;
+  pthread_t _handle = NIL_PTHREAD;
 };
 
 } // namespace yacsl::threads

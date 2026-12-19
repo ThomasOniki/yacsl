@@ -15,25 +15,25 @@ template <typename T> class initializer_list {
 public:
   [[nodiscard]] constexpr yacsl::usize
   size(this initializer_list const& self) noexcept {
-    return self.size_;
+    return self._size;
   }
   [[nodiscard]] constexpr T const*
   data(this initializer_list const& self) noexcept {
-    return self.data_;
+    return self._data;
   }
 
   [[nodiscard]] constexpr T const*
   begin(this initializer_list const& self) noexcept {
-    return self.data_;
+    return self._data;
   }
   [[nodiscard]] constexpr T const*
   end(this initializer_list const& self) noexcept {
-    return self.data_ + self.size_;
+    return self._data + self._size;
   }
 
 private:
-  T const*     data_ = nullptr;
-  yacsl::usize size_ = 0;
+  T const*     _data = nullptr;
+  yacsl::usize _size = 0;
 };
 
 } // namespace std

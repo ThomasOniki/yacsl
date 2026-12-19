@@ -25,13 +25,13 @@ public:
   template <typename Self>
   [[nodiscard]] constexpr auto&& operator[](this Self&& self, SizeT row,
                                             SizeT column) noexcept {
-    return memory::forward<Self>(self).data_[row][column];
+    return memory::forward<Self>(self)._data[row][column];
   }
 
   template <typename Self>
   [[nodiscard]] constexpr auto&& operator[](this Self&& self,
                                             SizeT       row) noexcept {
-    return memory::forward<Self>(self).data_[row];
+    return memory::forward<Self>(self)._data[row];
   }
 
   constexpr Matrix<T, Cols, Rows, SizeT>
@@ -84,21 +84,21 @@ public:
   }
 
   template <typename Self> auto flat_slice(this Self&& self) noexcept {
-    return memory::forward<Self>(self).data_.slice();
+    return memory::forward<Self>(self)._data.slice();
   }
   template <typename Self> auto flat_reversed_slice(this Self&& self) noexcept {
-    return memory::forward<Self>(self).data_.reversed_slice();
+    return memory::forward<Self>(self)._data.reversed_slice();
   }
 
   template <typename Self> auto bytes(this Self&& self) noexcept {
-    return memory::forward<Self>(self).data_.bytes();
+    return memory::forward<Self>(self)._data.bytes();
   }
 
   [[nodiscard]] constexpr bool operator==(this Matrix const&,
                                           Matrix const&) noexcept = default;
 
 public:
-  containers::StackArray<math::Vector<T, Cols, SizeT>, Rows, SizeT> data_;
+  containers::StackArray<math::Vector<T, Cols, SizeT>, Rows, SizeT> _data;
 };
 
 } // namespace yacsl::math

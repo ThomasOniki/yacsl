@@ -56,7 +56,7 @@ constexpr void assert_eq(T&& lhs, U&& rhs, fmt::FormatString<Args...> fmt,
 #ifdef NDEBUG
 constexpr void assume_ifdef_ndebug(bool cond) noexcept {
   if (!cond) {
-    __builtin_unreachable();
+    __builtin__unreachable();
   }
 }
 #else

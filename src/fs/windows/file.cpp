@@ -20,8 +20,8 @@
 namespace yacsl::fs {
 
 void File::close(this File& self) noexcept {
-  if (self.handle_ != NIL_HANDLE) {
-    os::windows::try_win32(CloseHandle(self.handle_));
+  if (self._handle != NIL_HANDLE) {
+    os::windows::try_win32(CloseHandle(self._handle));
   }
 }
 
@@ -35,16 +35,16 @@ usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
   OVERLAPPED overlapped = {
       .Internal     = 0,
       .InternalHigh = 0,
-      .Offset       = static_cast<DWORD>(self.cursor_pos_),
+      .Offset       = static_cast<DWORD>(self._cursor_pos),
       .OffsetHigh =
-          static_cast<DWORD>(self.cursor_pos_ / meta::Limits<DWORD>::MAX),
+          static_cast<DWORD>(self._cursor_pos / meta::Limits<DWORD>::MAX),
       .hEvent = nullptr,
   };
-  os::windows::try_win32(WriteFile(self.handle_, data.data(),
+  os::windows::try_win32(WriteFile(self._handle, data.data(),
                                    static_cast<DWORD>(data.len()), &ret,
                                    &overlapped));
-  self.cursor_pos_ += data.len();
-  self.size_ = math::max(self.size_, self.cursor_pos_);
+  self._cursor_pos += data.len();
+  self._size = math::max(self._size, self._cursor_pos);
   return static_cast<usize>(ret);
 }
 
@@ -53,26 +53,26 @@ usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
   OVERLAPPED overlapped = {
       .Internal     = 0,
       .InternalHigh = 0,
-      .Offset       = static_cast<DWORD>(self.cursor_pos_),
+      .Offset       = static_cast<DWORD>(self._cursor_pos),
       .OffsetHigh =
-          static_cast<DWORD>(self.cursor_pos_ / meta::Limits<DWORD>::MAX),
+          static_cast<DWORD>(self._cursor_pos / meta::Limits<DWORD>::MAX),
       .hEvent = nullptr,
   };
-  os::windows::try_win32(ReadFile(self.handle_, buffer.data(),
+  os::windows::try_win32(ReadFile(self._handle, buffer.data(),
                                   static_cast<DWORD>(buffer.len()), &ret,
                                   &overlapped));
-  self.cursor_pos_ += buffer.len();
+  self._cursor_pos += buffer.len();
   return static_cast<usize>(ret);
 }
 
 // NOLINTEND(readability-make-member-function-const)
 
 bool File::is_tty(this File const& self) noexcept {
-  if (self.is_tty_ == IsTtyFlag::NotComputed) {
-    self.is_tty_ =
-        static_cast<IsTtyFlag>(GetFileType(self.handle_) == FILE_TYPE_CHAR);
+  if (self._is_tty == IsTtyFlag::NotComputed) {
+    self._is_tty =
+        static_cast<IsTtyFlag>(GetFileType(self._handle) == FILE_TYPE_CHAR);
   }
-  return static_cast<bool>(self.is_tty_);
+  return static_cast<bool>(self._is_tty);
 }
 
 [[nodiscard]] containers::Error<OpenError> File::access(char const* path,

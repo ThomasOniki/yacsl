@@ -16,7 +16,7 @@ StackTrace StackTrace::current() noexcept {
   auto callback = [](_Unwind_Context* ctx, void* pvoid) -> _Unwind_Reason_Code {
     StackTrace& self = *static_cast<StackTrace*>(pvoid);
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    self.addresses_.push(reinterpret_cast<void*>(_Unwind_GetRegionStart(ctx)));
+    self._addresses.push(reinterpret_cast<void*>(_Unwind_GetRegionStart(ctx)));
     return _URC_NO_REASON;
   };
 
@@ -27,23 +27,23 @@ StackTrace StackTrace::current() noexcept {
 
 containers::Vector<StackTraceEntry, 16> const&
 StackTrace::compute_entries(this StackTrace const& self) noexcept {
-  if (self.entries_.len() == self.addresses_.len()) {
-    return self.entries_;
+  if (self._entries.len() == self._addresses.len()) {
+    return self._entries;
   }
-  self.entries_.resize(self.addresses_.len());
-  for (usize i = 0; i < self.addresses_.len(); ++i) {
+  self._entries.resize(self._addresses.len());
+  for (usize i = 0; i < self._addresses.len(); ++i) {
     Dl_info info;
-    if (dladdr(self.addresses_[i], &info) != 0) {
-      self.entries_[i] = {
+    if (dladdr(self._addresses[i], &info) != 0) {
+      self._entries[i] = {
           .caller =
               info.dli_sname != nullptr ? debug::demangle(info.dli_sname) : "",
           .object       = ranges::StringView(info.dli_fname),
           .base_address = info.dli_fbase,
-          .address      = self.addresses_[i],
+          .address      = self._addresses[i],
       };
     }
   }
-  return self.entries_;
+  return self._entries;
 }
 
 } // namespace yacsl::debug

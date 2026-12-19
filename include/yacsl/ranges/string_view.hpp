@@ -14,12 +14,12 @@ class GenericStringView {
 public:
   constexpr GenericStringView() = default;
   constexpr GenericStringView(T const* data YACSL_LIFETIMEBOUND, SizeT size)
-      : data_(data), len_(size) {}
+      : _data(data), _len(size) {}
 
-  constexpr GenericStringView(T const* cstr YACSL_LIFETIMEBOUND) : data_(cstr) {
+  constexpr GenericStringView(T const* cstr YACSL_LIFETIMEBOUND) : _data(cstr) {
     if constexpr (meta::SameAs<char, T>) {
       if !consteval {
-        len_ = static_cast<SizeT>(strlen(cstr));
+        _len = static_cast<SizeT>(strlen(cstr));
         return;
       }
     }
@@ -27,115 +27,115 @@ public:
     while (cstr[len] != '\0') {
       ++len;
     }
-    len_ = len;
+    _len = len;
   }
 
   constexpr GenericStringView(T const* begin YACSL_LIFETIMEBOUND,
                               T const* end   YACSL_LIFETIMEBOUND)
-      : data_(begin), len_(static_cast<SizeT>(end - begin)) {}
+      : _data(begin), _len(static_cast<SizeT>(end - begin)) {}
 
   [[nodiscard]] constexpr T const* data(this GenericStringView self) noexcept {
-    return self.data_;
+    return self._data;
   }
   [[nodiscard]] constexpr SizeT len(this GenericStringView self) noexcept {
-    return self.len_;
+    return self._len;
   }
 
   [[nodiscard]] constexpr T const& operator[](this GenericStringView self,
                                               SizeT index) noexcept {
-    return self.data_[index];
+    return self._data[index];
   }
 
   [[nodiscard]] constexpr Slice<T const, SizeT>
   slice(this GenericStringView self) noexcept {
-    return {self.data_, self.len_};
+    return {self._data, self._len};
   }
   [[nodiscard]] constexpr ReversedSlice<T const, SizeT>
   reversed_slice(this GenericStringView self) noexcept {
-    return {self.data_, self.len_};
+    return {self._data, self._len};
   }
   [[nodiscard]] constexpr Slice<u8 const, SizeT>
   bytes(this GenericStringView self) noexcept {
     return {
-        reinterpret_cast<u8 const*>(self.data_),
-        static_cast<SizeT>(self.len_ * sizeof(T)),
+        reinterpret_cast<u8 const*>(self._data),
+        static_cast<SizeT>(self._len * sizeof(T)),
     };
   }
 
   [[nodiscard]] constexpr T const& first(this GenericStringView self) noexcept {
-    return self.data_[0];
+    return self._data[0];
   }
   [[nodiscard]] constexpr T const& last(this GenericStringView self) noexcept {
-    return self.data_[self.len_ - 1];
+    return self._data[self._len - 1];
   }
   [[nodiscard]] constexpr GenericStringView
   subview(this GenericStringView self, SizeT start, SizeT len) noexcept {
-    return {self.data_ + start, len};
+    return {self._data + start, len};
   }
   [[nodiscard]] constexpr GenericStringView first_n(this GenericStringView self,
                                                     SizeT count) noexcept {
-    return {self.data_, count};
+    return {self._data, count};
   }
   [[nodiscard]] constexpr GenericStringView last_n(this GenericStringView self,
                                                    SizeT count) noexcept {
-    return {self.data_ + self.len_ - count, count};
+    return {self._data + self._len - count, count};
   }
 
   [[nodiscard]] constexpr T const* begin(this GenericStringView self) noexcept {
-    return self.data_;
+    return self._data;
   }
   [[nodiscard]] constexpr T const* end(this GenericStringView self) noexcept {
-    return self.data_ + self.len_;
+    return self._data + self._len;
   }
 
   [[nodiscard]] constexpr bool operator==(this GenericStringView self,
                                           GenericStringView other) noexcept {
-    if (self.len_ != other.len_) {
+    if (self._len != other._len) {
       return false;
     }
     if consteval {
-      for (size_t i = 0; i < self.len_; ++i) {
-        if (other[i] != self.data_[i]) {
+      for (size_t i = 0; i < self._len; ++i) {
+        if (other[i] != self._data[i]) {
           return false;
         }
       }
       return true;
     }
-    return memcmp(self.data_, other.data_, self.len_) == 0;
+    return memcmp(self._data, other._data, self._len) == 0;
   }
 
   [[nodiscard]] constexpr bool starts_with(this GenericStringView self,
                                            GenericStringView prefix) noexcept {
-    return self.len_ >= prefix.len_ && self.first_n(prefix.len_) == prefix;
+    return self._len >= prefix._len && self.first_n(prefix._len) == prefix;
   }
   [[nodiscard]] constexpr bool ends_with(this GenericStringView self,
                                          GenericStringView prefix) noexcept {
-    return self.len_ >= prefix.len_ && self.last_n(prefix.len_) == prefix;
+    return self._len >= prefix._len && self.last_n(prefix._len) == prefix;
   }
 
   [[nodiscard]] constexpr GenericStringView
   without_prefix(this GenericStringView self, usize len) noexcept {
-    return {self.data_ + len, self.len_ - len};
+    return {self._data + len, self._len - len};
   }
   [[nodiscard]] constexpr GenericStringView
   without_suffix(this GenericStringView self, usize len) noexcept {
-    return {self.data_, self.len_ - len};
+    return {self._data, self._len - len};
   }
 
   constexpr void remove_prefix(this GenericStringView& self,
                                usize                   len) noexcept {
-    self.data_ += len;
-    self.len_ -= len;
+    self._data += len;
+    self._len -= len;
   }
   constexpr void remove_suffix(this GenericStringView& self,
                                usize                   len) noexcept {
-    self.len_ -= len;
+    self._len -= len;
   }
 
   constexpr bool remove_prefix(this GenericStringView& self,
                                GenericStringView       prefix) noexcept {
     if (self.starts_with(prefix)) {
-      self.remove_prefix(prefix.len_);
+      self.remove_prefix(prefix._len);
       return true;
     }
     return false;
@@ -143,23 +143,23 @@ public:
   constexpr bool remove_suffix(this GenericStringView& self,
                                GenericStringView       suffix) noexcept {
     if (self.ends_with(suffix)) {
-      self.remove_suffix(suffix.len_);
+      self.remove_suffix(suffix._len);
       return true;
     }
     return false;
   }
 
   constexpr T remove_first(this GenericStringView& self) noexcept {
-    self.len_ -= 1;
-    return *self.data_++;
+    self._len -= 1;
+    return *self._data++;
   }
   constexpr T remove_last(this GenericStringView& self) noexcept {
-    return self.data_[--self.len_];
+    return self._data[--self._len];
   }
 
 private:
-  T const* data_ = nullptr;
-  SizeT    len_  = 0;
+  T const* _data = nullptr;
+  SizeT    _len  = 0;
 };
 
 template <meta::Character T, meta::Integral SizeT>

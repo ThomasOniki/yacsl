@@ -12,25 +12,25 @@ template <meta::Enum Err> class Error {
 public:
   constexpr Error(utils::Nil /*nil*/) noexcept {}
 
-  constexpr Error(Err error) noexcept : value_(error) {}
+  constexpr Error(Err error) noexcept : _value(error) {}
 
   [[nodiscard]] constexpr bool operator==(this Error self, Err error) noexcept {
-    return self.value_ == error;
+    return self._value == error;
   }
   [[nodiscard]] constexpr bool operator==(this Error self,
                                           utils::Nil /*nil*/) noexcept {
-    return self.value_ == Err(0);
+    return self._value == Err(0);
   }
 
   [[nodiscard]] constexpr Err error(this Error self) noexcept {
-    return self.value_;
+    return self._value;
   }
 
   template <typename... Args>
   constexpr void expect_nil(this Error                        self,
                             fmt::FormatString<Args...> const& error_fmt,
                             Args&&... args) {
-    if (self.value_ != Err(0)) [[unlikely]] {
+    if (self._value != Err(0)) [[unlikely]] {
       debug::panic(error_fmt, memory::forward<Args>(args)...);
     }
   }
@@ -42,7 +42,7 @@ public:
   constexpr void assert_nil(this Error                        self,
                             fmt::FormatString<Args...> const& error_fmt,
                             Args&&... args) {
-    if (self.value_ != Err(0)) [[unlikely]] {
+    if (self._value != Err(0)) [[unlikely]] {
       debug::unreachable(error_fmt, memory::forward<Args>(args)...);
     }
   }
@@ -51,7 +51,7 @@ public:
   }
 
 private:
-  Err value_ = Err{0};
+  Err _value = Err{0};
 };
 
 template <meta::Enum Err> Error(Err) -> Error<Err>;

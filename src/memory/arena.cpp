@@ -20,44 +20,44 @@ struct Metadata {
 } // namespace
 
 void Arena::reserve(this Arena& self, usize capacity) noexcept {
-  if (self.begin_ == 0 && capacity < self.initial_capacity_) {
-    capacity = self.initial_capacity_;
+  if (self._begin == 0 && capacity < self._initial_capacity) {
+    capacity = self._initial_capacity;
   }
 
   Metadata metadata = {
-      .last_begin = self.begin_,
-      .last_end   = self.end_,
+      .last_begin = self._begin,
+      .last_end   = self._end,
   };
-  self.begin_ = reinterpret_cast<uptr>(malloc(capacity + sizeof(Metadata)));
-  self.end_   = self.begin_ + capacity;
-  self.ptr_   = self.begin_ + sizeof(Metadata);
+  self._begin = reinterpret_cast<uptr>(malloc(capacity + sizeof(Metadata)));
+  self._end   = self._begin + capacity;
+  self._ptr   = self._begin + sizeof(Metadata);
 
 #if __has_feature(leak_sanitizer) || __has_feature(address_sanitizer)
-  __lsan_ignore_object(reinterpret_cast<void*>(self.begin_));
+  __lsan_ignore_object(reinterpret_cast<void*>(self._begin));
 #endif
 
-  debug::assert_(self.begin_ != 0, "[Arena] malloc failed.");
-  construct_at(reinterpret_cast<Metadata*>(self.begin_), metadata);
+  debug::assert_(self._begin != 0, "[Arena] malloc failed.");
+  construct_at(reinterpret_cast<Metadata*>(self._begin), metadata);
 }
 
 void Arena::free_all(this Arena& self) noexcept {
-  while (self.begin_ != 0) {
-    Metadata metadata = *reinterpret_cast<Metadata*>(self.begin_);
-    ::free(reinterpret_cast<void*>(self.begin_));
-    self.begin_ = metadata.last_begin;
+  while (self._begin != 0) {
+    Metadata metadata = *reinterpret_cast<Metadata*>(self._begin);
+    ::free(reinterpret_cast<void*>(self._begin));
+    self._begin = metadata.last_begin;
   }
-  self.begin_ = self.end_ = self.ptr_ = 0;
+  self._begin = self._end = self._ptr = 0;
 }
 
 Arena::Scope::~Scope() noexcept {
-  while (ptr_ < arena_.begin_ || ptr_ > arena_.end_) {
-    Metadata metadata = *reinterpret_cast<Metadata*>(arena_.begin_);
-    ::free(reinterpret_cast<void*>(arena_.begin_));
-    arena_.begin_ = metadata.last_begin;
-    arena_.end_   = metadata.last_end;
-    arena_.ptr_   = arena_.begin_ + sizeof(Metadata);
+  while (_ptr < _arena._begin || _ptr > _arena._end) {
+    Metadata metadata = *reinterpret_cast<Metadata*>(_arena._begin);
+    ::free(reinterpret_cast<void*>(_arena._begin));
+    _arena._begin = metadata.last_begin;
+    _arena._end   = metadata.last_end;
+    _arena._ptr   = _arena._begin + sizeof(Metadata);
   }
-  arena_.ptr_ = ptr_;
+  _arena._ptr = _ptr;
 }
 
 } // namespace yacsl::memory

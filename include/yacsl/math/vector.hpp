@@ -18,21 +18,21 @@ template <typename T, usize N, typename SizeT> class Vector {
 public:
   template <typename Self>
   [[nodiscard]] constexpr auto&& operator[](this Self&& self, SizeT index) {
-    return memory::forward<Self>(self).data_[index];
+    return memory::forward<Self>(self)._data[index];
   }
 
   [[nodiscard]] constexpr T operator*(this Vector const& self,
                                       Vector const&      other) noexcept {
     T ret = 0;
     for (SizeT i = 0; i < static_cast<SizeT>(N); ++i) {
-      ret += self.data_[i] * other.data_[i];
+      ret += self._data[i] * other._data[i];
     }
     return ret;
   }
 
   constexpr Vector& operator*=(this Vector& self, T scalar) noexcept {
     for (SizeT i = 0; i < static_cast<SizeT>(N); ++i) {
-      self.data_[i] *= scalar;
+      self._data[i] *= scalar;
     }
     return self;
   }
@@ -45,7 +45,7 @@ public:
 
   constexpr Vector& operator/=(this Vector& self, T scalar) noexcept {
     for (SizeT i = 0; i < static_cast<SizeT>(N); ++i) {
-      self.data_[i] /= scalar;
+      self._data[i] /= scalar;
     }
     return self;
   }
@@ -59,7 +59,7 @@ public:
   constexpr Vector& operator+=(this Vector&  self,
                                Vector const& other) noexcept {
     for (SizeT i = 0; i < N; ++i) {
-      self.data_[i] += other.data_[i];
+      self._data[i] += other._data[i];
     }
     return self;
   }
@@ -73,7 +73,7 @@ public:
   constexpr Vector& operator-=(this Vector&  self,
                                Vector const& other) noexcept {
     for (SizeT i = 0; i < N; ++i) {
-      self.data_[i] -= other.data_[i];
+      self._data[i] -= other._data[i];
     }
     return self;
   }
@@ -93,20 +93,20 @@ public:
   }
 
   template <typename Self> auto slice(this Self&& self) noexcept {
-    return memory::forward<Self>(self).data_.slice();
+    return memory::forward<Self>(self)._data.slice();
   }
   template <typename Self> auto reversed_slice(this Self&& self) noexcept {
-    return memory::forward<Self>(self).data_.reversed_slice();
+    return memory::forward<Self>(self)._data.reversed_slice();
   }
   template <typename Self> auto bytes(this Self&& self) noexcept {
-    return memory::forward<Self>(self).data_.bytes();
+    return memory::forward<Self>(self)._data.bytes();
   }
 
   template <typename Self> auto begin(this Self&& self) noexcept {
-    return memory::forward<Self>(self).data_.begin();
+    return memory::forward<Self>(self)._data.begin();
   }
   template <typename Self> auto end(this Self&& self) noexcept {
-    return memory::forward<Self>(self).data_.end();
+    return memory::forward<Self>(self)._data.end();
   }
 
   [[nodiscard]] constexpr bool operator==(this Vector const&,
@@ -117,13 +117,13 @@ public:
   operator Vector<U, N, SizeU>(this Vector const& self) noexcept {
     Vector<U, N, SizeU> ret = {};
     for (SizeT i = 0; i < N; ++i) {
-      ret.data_[i] = static_cast<U>(self.data_[i]);
+      ret._data[i] = static_cast<U>(self._data[i]);
     }
     return ret;
   }
 
 public:
-  containers::StackArray<T, N, SizeT> data_;
+  containers::StackArray<T, N, SizeT> _data;
 };
 
 template <typename T, usize N, typename SizeT>

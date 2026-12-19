@@ -25,28 +25,28 @@ template <meta::Arithmetic T, typename SizeT> struct Hash<T, SizeT> {
 
 template <typename T, typename SizeT> struct Hash<T*, SizeT> {
   constexpr SizeT operator()(this Hash const& self, T* ptr) noexcept {
-    return self.impl_(reinterpret_cast<uptr>(ptr));
+    return self._impl(reinterpret_cast<uptr>(ptr));
   }
 
-  YACSL_NO_UNIQUE_ADDRESS Hash<uptr> impl_;
+  YACSL_NO_UNIQUE_ADDRESS Hash<uptr> _impl;
 };
 
 template <meta::RangeLike R, typename SizeT> struct Hash<R, SizeT> {
 
   template <typename... Args>
   constexpr Hash(Args&&... args) noexcept
-      : elem_hash_(memory::forward<Args>(args)...) {}
+      : _elem_hash(memory::forward<Args>(args)...) {}
 
   constexpr SizeT operator()(this Hash const& self, R const& range) noexcept {
     SizeT hashed = 0;
     for (auto const& value : range) {
-      hashed ^= self.elem_hash_(value);
+      hashed ^= self._elem_hash(value);
     }
     return hashed;
   }
 
   using Elem = meta::RemoveCVRef<decltype(*meta::declval<R>().begin())>;
-  YACSL_NO_UNIQUE_ADDRESS Hash<Elem> elem_hash_;
+  YACSL_NO_UNIQUE_ADDRESS Hash<Elem> _elem_hash;
 };
 
 } // namespace yacsl::containers

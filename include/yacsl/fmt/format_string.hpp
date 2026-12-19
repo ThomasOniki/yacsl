@@ -21,7 +21,7 @@ public:
   consteval FormatStringImpl(
       char const*           fmt,
       debug::SourceLocation location = debug::SourceLocation::current())
-      : location_(location) {
+      : _location(location) {
     (..., [&] {
       char const* segment_begin = fmt;
       for (; *fmt != '{'; ++fmt) {
@@ -30,8 +30,8 @@ public:
               "Too few format specifiers for the argument count.");
         }
       }
-      segments_[Indices] = {segment_begin, fmt};
-      fmt                = formatters_.template get<Indices>().parse(fmt);
+      _segments[Indices] = {segment_begin, fmt};
+      fmt                = _formatters.template get<Indices>().parse(fmt);
     }());
 
     char const* segment_begin = fmt;
@@ -41,34 +41,34 @@ public:
             "Too many format specifiers for the arguments count.");
       }
     }
-    segments_[sizeof...(Args)] = {segment_begin, fmt};
+    _segments[sizeof...(Args)] = {segment_begin, fmt};
   }
 
   template <typename... FmtArgs>
   static void format_to(containers::String& buf, FormatStringImpl const& fmt,
                         FmtArgs&&... args) {
     (..., [&] {
-      buf += fmt.segments_[Indices];
-      fmt.formatters_.template get<Indices>().format(
+      buf += fmt._segments[Indices];
+      fmt._formatters.template get<Indices>().format(
           buf, memory::forward<FmtArgs>(args));
     }());
-    buf += fmt.segments_[sizeof...(Args)];
+    buf += fmt._segments[sizeof...(Args)];
   }
 
   [[nodiscard]] constexpr debug::SourceLocation const&
   source_location(this FormatStringImpl const& self) noexcept {
-    return self.location_;
+    return self._location;
   }
 
 public:
   using TypeIdentity = FormatStringImpl;
 
 private:
-  mutable containers::Tuple<Formatter<Args>...> formatters_;
+  mutable containers::Tuple<Formatter<Args>...> _formatters;
 
-  containers::StackArray<ranges::StringView, sizeof...(Args) + 1> segments_;
+  containers::StackArray<ranges::StringView, sizeof...(Args) + 1> _segments;
 
-  debug::SourceLocation location_;
+  debug::SourceLocation _location;
 };
 
 template <> class FormatStringImpl<meta::IndexSequence<>> {
@@ -76,23 +76,23 @@ public:
   consteval FormatStringImpl(
       char const*           msg,
       debug::SourceLocation location = debug::SourceLocation::current())
-      : location_(location), msg_{msg} {}
+      : _location(location), _msg{msg} {}
 
   static void format_to(containers::String& buf, FormatStringImpl const& fmt) {
-    buf += fmt.msg_;
+    buf += fmt._msg;
   }
 
   [[nodiscard]] constexpr debug::SourceLocation const&
   source_location(this FormatStringImpl const& self) noexcept {
-    return self.location_;
+    return self._location;
   }
 
 public:
   using TypeIdentity = FormatStringImpl;
 
 private:
-  debug::SourceLocation location_;
-  ranges::StringView    msg_;
+  debug::SourceLocation _location;
+  ranges::StringView    _msg;
 };
 
 } // namespace yacsl::fmt::detail

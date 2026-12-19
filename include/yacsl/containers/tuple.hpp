@@ -18,34 +18,34 @@ public:
   // NOLINTNEXTLINE(bugprone-memory::forwarding-reference-overload)
   explicit constexpr TupleLeaf(Arg&& other) noexcept
     requires(!meta::SameAs<T, T&&>)
-      : value_(memory::forward<Arg>(other)) {}
+      : _value(memory::forward<Arg>(other)) {}
 
   template <typename Arg>
   // NOLINTNEXTLINE(bugprone-memory::forwarding-reference-overload)
   explicit constexpr TupleLeaf(YACSL_LIFETIMEBOUND Arg&& other) noexcept
     requires meta::SameAs<T, T&&>
-      : value_(memory::forward<Arg>(other)) {}
+      : _value(memory::forward<Arg>(other)) {}
 
   [[nodiscard]] constexpr T&
   get(this TupleLeaf& self YACSL_LIFETIMEBOUND) noexcept {
-    return self.value_;
+    return self._value;
   }
   [[nodiscard]] constexpr T&&
   get(this TupleLeaf&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::move(self).value_;
+    return memory::move(self)._value;
   }
   [[nodiscard]] constexpr T const&
   get(this TupleLeaf const& self YACSL_LIFETIMEBOUND) noexcept {
-    return self.value_;
+    return self._value;
   }
   [[nodiscard]] constexpr T const&&
   get(this TupleLeaf const&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::move(self).value_;
+    return memory::move(self)._value;
   }
 
 private:
   // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members)
-  T value_;
+  T _value;
 };
 
 template <typename Indices, typename... Ts> class TupleImpl;

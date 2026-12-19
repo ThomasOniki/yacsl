@@ -136,36 +136,36 @@ struct DynamicCString {
 
 class SMFTracker {
 public:
-  SMFTracker() : name_("default") {
+  SMFTracker() : _name("default") {
     LOGS.printf_to("default constructed 'default'\n");
   }
 
-  explicit SMFTracker(char const* name) : name_(name) {
+  explicit SMFTracker(char const* name) : _name(name) {
     LOGS.printf_to("constructed '%s'\n", name);
   }
   SMFTracker(SMFTracker const& other) {
-    name_.printf_to("%s (copy)", other.name_.ptr);
-    LOGS.printf_to("copy constructed '%s'\n", other.name_.ptr);
+    _name.printf_to("%s (copy)", other._name.ptr);
+    LOGS.printf_to("copy constructed '%s'\n", other._name.ptr);
   }
   SMFTracker(SMFTracker&& other) noexcept {
-    name_.printf_to("%s (moved)", other.name_.ptr);
-    LOGS.printf_to("move constructed '%s'\n", other.name_.ptr);
+    _name.printf_to("%s (moved)", other._name.ptr);
+    LOGS.printf_to("move constructed '%s'\n", other._name.ptr);
   }
-  ~SMFTracker() noexcept { LOGS.printf_to("destroyed '%s'\n", name_.ptr); }
+  ~SMFTracker() noexcept { LOGS.printf_to("destroyed '%s'\n", _name.ptr); }
   SMFTracker& operator=(this SMFTracker& self, SMFTracker const& other) {
     if (&other == &self) {
       return self;
     }
-    self.name_.clear();
-    self.name_.printf_to("%s (copy assigned)", other.name_.ptr);
-    LOGS.printf_to("copy assigned '%s'\n", other.name_.ptr);
+    self._name.clear();
+    self._name.printf_to("%s (copy assigned)", other._name.ptr);
+    LOGS.printf_to("copy assigned '%s'\n", other._name.ptr);
     return self;
   }
   [[maybe_unused]] SMFTracker& operator=(this SMFTracker& self,
                                          SMFTracker&&     other) noexcept {
-    self.name_.clear();
-    self.name_.printf_to("%s (move assigned)", other.name_.ptr);
-    LOGS.printf_to("move assigned '%s'\n", other.name_.ptr);
+    self._name.clear();
+    self._name.printf_to("%s (move assigned)", other._name.ptr);
+    LOGS.printf_to("move assigned '%s'\n", other._name.ptr);
     return self;
   }
 
@@ -174,7 +174,7 @@ public:
 
 public:
   inline static DynamicCString LOGS;
-  DynamicCString               name_;
+  DynamicCString               _name;
 };
 
 struct TestAllocator {
@@ -266,7 +266,7 @@ struct TestAllocator {
   inline static DynamicArray<void*> PTR_LOGS;
   inline static DynamicCString      LOGS;
 
-  SMFTracker smf_tracker_ = SMFTracker("allocator");
+  SMFTracker _smf_tracker = SMFTracker("allocator");
 };
 
 using TestAllocatorSingleton =

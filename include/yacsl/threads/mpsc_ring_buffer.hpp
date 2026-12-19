@@ -16,7 +16,7 @@ template <typename T, usize N> class MPSCRingBuffer {
 public:
   MPSCRingBuffer() noexcept {
     for (usize i = 0; i < N; ++i) {
-      slots_[i].epoch.store(i, MemoryOrder::SeqCst);
+      _slots[i].epoch.store(i, MemoryOrder::SeqCst);
     }
   }
 
@@ -29,14 +29,14 @@ public:
 
   template <typename... Args>
   T& emplace(this MPSCRingBuffer& self, Args&&... args) {
-    usize write = self.write_.fetch_add(1, MemoryOrder::Relaxed);
+    usize write = self._write.fetch_add(1, MemoryOrder::Relaxed);
     usize index = write % N;
-    while (self.slots_[index].epoch.load(MemoryOrder::Acquire) != write) {
+    while (self._slots[index].epoch.load(MemoryOrder::Acquire) != write) {
       sched_yield();
     }
-    self.slots_[index].value.construct(memory::forward<Args>(args)...);
-    self.slots_[index].epoch.store(write + 1, MemoryOrder::Release);
-    return *self.slots_[index].value;
+    self._slots[index].value.construct(memory::forward<Args>(args)...);
+    self._slots[index].epoch.store(write + 1, MemoryOrder::Release);
+    return *self._slots[index].value;
   }
 
   T& push(this MPSCRingBuffer& self, T&& value) {
@@ -47,33 +47,33 @@ public:
   }
 
   T pop(this MPSCRingBuffer& self) noexcept {
-    usize index = self.read_ % N;
-    while (self.slots_[index].epoch.load(MemoryOrder::Acquire) !=
-           self.read_ + 1) {
+    usize index = self._read % N;
+    while (self._slots[index].epoch.load(MemoryOrder::Acquire) !=
+           self._read + 1) {
       sched_yield();
     }
-    T ret = memory::move(*self.slots_[index].value);
-    self.slots_[index].value.destruct();
-    self.slots_[index].epoch.store(self.read_ + N, MemoryOrder::Release);
-    ++self.read_;
+    T ret = memory::move(*self._slots[index].value);
+    self._slots[index].value.destruct();
+    self._slots[index].epoch.store(self._read + N, MemoryOrder::Release);
+    ++self._read;
     return ret;
   }
 
   template <typename... Args>
   bool try_emplace(this MPSCRingBuffer& self, Args&&... args) {
     for (;;) {
-      usize write = self.write_.load(MemoryOrder::Relaxed);
+      usize write = self._write.load(MemoryOrder::Relaxed);
       usize index = write % N;
-      usize diff  = self.slots_[index].epoch.load(MemoryOrder::Acquire) - write;
+      usize diff  = self._slots[index].epoch.load(MemoryOrder::Acquire) - write;
       if (diff == 0) {
-        if (self.write_.compare_exchange_weak(
+        if (self._write.compare_exchange_weak(
                 write, write + 1, MemoryOrder::Relaxed, MemoryOrder::Relaxed)) {
-          self.slots_[index].value.construct(memory::forward<Args>(args)...);
-          self.slots_[index].epoch.store(write + 1, MemoryOrder::Release);
+          self._slots[index].value.construct(memory::forward<Args>(args)...);
+          self._slots[index].epoch.store(write + 1, MemoryOrder::Release);
           return true;
         }
-        // If CAS fails, another producer wrote it between self.write_.load and
-        // self.write_.CAS so we retry.
+        // If CAS fails, another producer wrote it between self._write.load and
+        // self._write.CAS so we retry.
         continue;
       }
       // Since usize has a finite precision and wraps to 0 on overflow and max
@@ -88,7 +88,7 @@ public:
         return false;
       }
       // If epoch > write, another producer changed the epoch between
-      // self.write_.load and epoch.load so we retry.
+      // self._write.load and epoch.load so we retry.
     }
   }
 
@@ -100,14 +100,14 @@ public:
   }
 
   containers::Option<T> try_pop(this MPSCRingBuffer& self) noexcept {
-    usize index = self.read_ % N;
-    if (self.slots_[index].epoch.load(MemoryOrder::Acquire) != self.read_ + 1) {
+    usize index = self._read % N;
+    if (self._slots[index].epoch.load(MemoryOrder::Acquire) != self._read + 1) {
       return utils::NIL;
     }
-    T ret = *self.slots_[index].value;
-    self.slots_[index].value.destruct();
-    self.slots_[index].epoch.store(self.read_ + N, MemoryOrder::Release);
-    ++self.read_;
+    T ret = *self._slots[index].value;
+    self._slots[index].value.destruct();
+    self._slots[index].epoch.store(self._read + N, MemoryOrder::Release);
+    ++self._read;
     return ret;
   }
 
@@ -116,9 +116,9 @@ private:
     containers::StackStorage<T> value;
     Atomic<usize>               epoch;
   };
-  containers::StackArray<Slot, N, usize> slots_;
-  alignas(128) Atomic<usize> write_ = 0;
-  alignas(128) usize read_          = 0;
+  containers::StackArray<Slot, N, usize> _slots;
+  alignas(128) Atomic<usize> _write = 0;
+  alignas(128) usize _read          = 0;
 };
 
 } // namespace yacsl::threads

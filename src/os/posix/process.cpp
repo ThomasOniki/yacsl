@@ -52,17 +52,17 @@ static void check_return(int value, debug::SourceLocation location =
 usize Process::Output::read(this Output&      self,
                             ranges::Slice<u8> buffer) noexcept {
   return static_cast<usize>(
-      posix::try_unix(::read(self.handle_, buffer.data(), buffer.len())));
+      posix::try_unix(::read(self._handle, buffer.data(), buffer.len())));
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const)
 void Process::Input::write(this Input&             self,
                            ranges::Slice<u8 const> bytes) noexcept {
   auto written = static_cast<usize>(
-      posix::try_unix(::write(self.handle_, bytes.data(), bytes.len())));
+      posix::try_unix(::write(self._handle, bytes.data(), bytes.len())));
   while (written < bytes.len()) {
     written += static_cast<usize>(posix::try_unix(
-        ::write(self.handle_, &bytes[written], bytes.len() - written)));
+        ::write(self._handle, &bytes[written], bytes.len() - written)));
   }
 }
 
@@ -81,27 +81,27 @@ static void redirect_child_stdio_to_file(posix_spawn_file_actions_t* actions,
 
 void Process::open_files(this Process& self, void* pvoid_state) noexcept {
   State& state = *static_cast<State*>(pvoid_state);
-  if (self.stdin_type_ == TYPE_FILE) {
+  if (self._stdin_type == TYPE_FILE) {
     redirect_child_stdio_to_file(
-        &state.file_actions, state.opts->input.file_info_.flags,
-        state.opts->input.file_info_.path, STDIN_FILENO);
-  } else if (self.stdin_type_ == Null) {
+        &state.file_actions, state.opts->input._file_info.flags,
+        state.opts->input._file_info.path, STDIN_FILENO);
+  } else if (self._stdin_type == Null) {
     redirect_child_stdio_to_file(&state.file_actions, fs::OpenFlags::None,
                                  "/dev/null", STDIN_FILENO);
   }
-  if (self.stdout_type_ == TYPE_FILE) {
+  if (self._stdout_type == TYPE_FILE) {
     redirect_child_stdio_to_file(
-        &state.file_actions, state.opts->output.file_info_.flags,
-        state.opts->output.file_info_.path, STDOUT_FILENO);
-  } else if (self.stdout_type_ == Null) {
+        &state.file_actions, state.opts->output._file_info.flags,
+        state.opts->output._file_info.path, STDOUT_FILENO);
+  } else if (self._stdout_type == Null) {
     redirect_child_stdio_to_file(&state.file_actions, fs::OpenFlags::None,
                                  "/dev/null", STDOUT_FILENO);
   }
-  if (self.stderr_type_ == TYPE_FILE) {
+  if (self._stderr_type == TYPE_FILE) {
     redirect_child_stdio_to_file(
-        &state.file_actions, state.opts->error.file_info_.flags,
-        state.opts->error.file_info_.path, STDERR_FILENO);
-  } else if (self.stderr_type_ == Null) {
+        &state.file_actions, state.opts->error._file_info.flags,
+        state.opts->error._file_info.path, STDERR_FILENO);
+  } else if (self._stderr_type == Null) {
     redirect_child_stdio_to_file(&state.file_actions, fs::OpenFlags::None,
                                  "/dev/null", STDERR_FILENO);
   }
@@ -110,53 +110,53 @@ void Process::open_files(this Process& self, void* pvoid_state) noexcept {
 void Process::create_pipes(this Process& self, void* pvoid_state) noexcept {
   // NOLINTBEGIN(android-cloexec-pipe)
   State& state = *static_cast<State*>(pvoid_state);
-  if (self.stdin_type_ == Pipe) {
+  if (self._stdin_type == Pipe) {
     posix::try_unix(::pipe(state.stdin_pipe.data()));
-    self.stdin_input_.handle_ = state.stdin_pipe[1];
+    self._stdin_input._handle = state.stdin_pipe[1];
     check_return(posix_spawn_file_actions_adddup2(
         &state.file_actions, state.stdin_pipe[0], STDIN_FILENO));
     check_return(posix_spawn_file_actions_addclose(&state.file_actions,
                                                    state.stdin_pipe[0]));
     check_return(posix_spawn_file_actions_addclose(&state.file_actions,
                                                    state.stdin_pipe[1]));
-  } else if (self.stdin_type_ == TYPE_OTHER_PIPE) {
+  } else if (self._stdin_type == TYPE_OTHER_PIPE) {
     check_return(posix_spawn_file_actions_adddup2(
-        &state.file_actions, state.opts->input.other_pipe_handle_,
+        &state.file_actions, state.opts->input._other_pipe_handle,
         STDIN_FILENO));
     check_return(posix_spawn_file_actions_addclose(
-        &state.file_actions, state.opts->input.other_pipe_handle_));
+        &state.file_actions, state.opts->input._other_pipe_handle));
   }
-  if (self.stdout_type_ == Pipe) {
+  if (self._stdout_type == Pipe) {
     posix::try_unix(::pipe(state.stdout_pipe.data()));
-    self.stdout_output_.handle_ = state.stdout_pipe[0];
+    self._stdout_output._handle = state.stdout_pipe[0];
     check_return(posix_spawn_file_actions_adddup2(
         &state.file_actions, state.stdout_pipe[1], STDOUT_FILENO));
     check_return(posix_spawn_file_actions_addclose(&state.file_actions,
                                                    state.stdout_pipe[0]));
     check_return(posix_spawn_file_actions_addclose(&state.file_actions,
                                                    state.stdout_pipe[1]));
-  } else if (self.stdout_type_ == TYPE_OTHER_PIPE) {
+  } else if (self._stdout_type == TYPE_OTHER_PIPE) {
     check_return(posix_spawn_file_actions_adddup2(
-        &state.file_actions, state.opts->output.other_pipe_handle_,
+        &state.file_actions, state.opts->output._other_pipe_handle,
         STDOUT_FILENO));
     check_return(posix_spawn_file_actions_addclose(
-        &state.file_actions, state.opts->output.other_pipe_handle_));
+        &state.file_actions, state.opts->output._other_pipe_handle));
   }
-  if (self.stderr_type_ == Pipe) {
+  if (self._stderr_type == Pipe) {
     posix::try_unix(::pipe(state.stderr_pipe.data()));
-    self.stderr_output_.handle_ = state.stderr_pipe[0];
+    self._stderr_output._handle = state.stderr_pipe[0];
     check_return(posix_spawn_file_actions_adddup2(
         &state.file_actions, state.stderr_pipe[1], STDERR_FILENO));
     check_return(posix_spawn_file_actions_addclose(&state.file_actions,
                                                    state.stderr_pipe[0]));
     check_return(posix_spawn_file_actions_addclose(&state.file_actions,
                                                    state.stderr_pipe[1]));
-  } else if (self.stderr_type_ == TYPE_OTHER_PIPE) {
+  } else if (self._stderr_type == TYPE_OTHER_PIPE) {
     check_return(posix_spawn_file_actions_adddup2(
-        &state.file_actions, state.opts->error.other_pipe_handle_,
+        &state.file_actions, state.opts->error._other_pipe_handle,
         STDERR_FILENO));
     check_return(posix_spawn_file_actions_addclose(
-        &state.file_actions, state.opts->error.other_pipe_handle_));
+        &state.file_actions, state.opts->error._other_pipe_handle));
   }
   // NOLINTEND(android-cloexec-pipe)
 }
@@ -166,20 +166,20 @@ void Process::cleanup_after_spawn(this Process& self,
   State& state = *static_cast<State*>(pvoid_state);
   check_return(posix_spawn_file_actions_destroy(&state.file_actions));
 
-  if (self.stdin_type_ == Pipe) {
+  if (self._stdin_type == Pipe) {
     posix::try_unix(close(state.stdin_pipe[0]));
-  } else if (self.stdin_type_ == TYPE_OTHER_PIPE) {
-    posix::try_unix(close(state.opts->input.other_pipe_handle_));
+  } else if (self._stdin_type == TYPE_OTHER_PIPE) {
+    posix::try_unix(close(state.opts->input._other_pipe_handle));
   }
-  if (self.stdout_type_ == Pipe) {
+  if (self._stdout_type == Pipe) {
     posix::try_unix(close(state.stdout_pipe[1]));
-  } else if (self.stdout_type_ == TYPE_OTHER_PIPE) {
-    posix::try_unix(close(state.opts->output.other_pipe_handle_));
+  } else if (self._stdout_type == TYPE_OTHER_PIPE) {
+    posix::try_unix(close(state.opts->output._other_pipe_handle));
   }
-  if (self.stderr_type_ == Pipe) {
+  if (self._stderr_type == Pipe) {
     posix::try_unix(close(state.stderr_pipe[1]));
-  } else if (self.stderr_type_ == TYPE_OTHER_PIPE) {
-    posix::try_unix(close(state.opts->error.other_pipe_handle_));
+  } else if (self._stderr_type == TYPE_OTHER_PIPE) {
+    posix::try_unix(close(state.opts->error._other_pipe_handle));
   }
 }
 
@@ -190,9 +190,9 @@ extern "C" char** environ;
 containers::Result<Process, Process::SpawnError>
 Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
   Process spawned;
-  spawned.stdin_type_  = opts.input.type_;
-  spawned.stdout_type_ = opts.output.type_;
-  spawned.stderr_type_ = opts.error.type_;
+  spawned._stdin_type  = opts.input._type;
+  spawned._stdout_type = opts.output._type;
+  spawned._stderr_type = opts.error._type;
 
   State state = {
       .file_actions = {},
@@ -230,7 +230,7 @@ Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
   }
   debug::assert_(result == 0, "posix_spawnp failed: {}",
                  posix::errno_str(result));
-  spawned.handle_ = pid;
+  spawned._handle = pid;
 
   spawned.cleanup_after_spawn(&state);
   return spawned;
@@ -250,19 +250,19 @@ static containers::String drain_pipe(Process::Output* output) noexcept {
 
 void Process::cleanup_before_wait(this Process& self,
                                   ExitStatus*   status) noexcept {
-  if (self.stdin_type_ == Pipe && self.stdin_input_.handle_ != -1) {
-    posix::try_unix(close(self.stdin_input_.handle_));
-    self.stdin_input_.handle_ = -1;
+  if (self._stdin_type == Pipe && self._stdin_input._handle != -1) {
+    posix::try_unix(close(self._stdin_input._handle));
+    self._stdin_input._handle = -1;
   }
-  if (self.stdout_type_ == Pipe && self.stdout_output_.handle_ != -1) {
-    status->unread_stdout = drain_pipe(&self.stdout_output_);
-    posix::try_unix(close(self.stdout_output_.handle_));
-    self.stdout_output_.handle_ = -1;
+  if (self._stdout_type == Pipe && self._stdout_output._handle != -1) {
+    status->unread_stdout = drain_pipe(&self._stdout_output);
+    posix::try_unix(close(self._stdout_output._handle));
+    self._stdout_output._handle = -1;
   }
-  if (self.stderr_type_ == Pipe && self.stderr_output_.handle_ != -1) {
-    status->unread_stderr = drain_pipe(&self.stderr_output_);
-    posix::try_unix(close(self.stderr_output_.handle_));
-    self.stderr_output_.handle_ = -1;
+  if (self._stderr_type == Pipe && self._stderr_output._handle != -1) {
+    status->unread_stderr = drain_pipe(&self._stderr_output);
+    posix::try_unix(close(self._stderr_output._handle));
+    self._stderr_output._handle = -1;
   }
 }
 
@@ -275,16 +275,16 @@ Process::ExitStatus Process::wait(this Process& self) noexcept {
       .signal        = Signal{0},
       .stopped       = Signal{0},
   };
-  if (self.handle_ == -1) {
+  if (self._handle == -1) {
     return status;
   }
 
   self.cleanup_before_wait(&status);
 
   int info = 0;
-  posix::try_unix(waitpid(static_cast<pid_t>(self.handle_), &info, 0));
+  posix::try_unix(waitpid(static_cast<pid_t>(self._handle), &info, 0));
 
-  self.handle_ = -1;
+  self._handle = -1;
 
   if (WIFEXITED(info)) {
     status.exit_code = static_cast<u8>(WEXITSTATUS(info));
@@ -301,11 +301,11 @@ Process::ExitStatus Process::wait(this Process& self) noexcept {
 
 // NOLINTNEXTLINE(readability-make-member-function-const)
 void Process::send_signal(this Process& self, Signal signal) noexcept {
-  debug::assert_(self.handle_ == -1,
+  debug::assert_(self._handle == -1,
                  "Tried to send_signal to a Process that isn't running.");
   posix::try_unix(
-      kill(static_cast<pid_t>(self.handle_), static_cast<int>(signal)));
-  self.handle_ = -1;
+      kill(static_cast<pid_t>(self._handle), static_cast<int>(signal)));
+  self._handle = -1;
 }
 
 } // namespace yacsl::os

@@ -34,8 +34,8 @@ public:
   template <usize I, typename... Args>
   constexpr auto& emplace(this Union& self, Args&&... args) noexcept {
     self.visit([&]<typename T>(T const& value) { value.~T(); });
-    self.index_ = I;
-    auto ptr    = reinterpret_cast<Ts...[I]*>(self.bytes_.data());
+    self._index = I;
+    auto ptr    = reinterpret_cast<Ts...[I]*>(self._bytes.data());
     memory::construct_at(ptr, memory::forward<Args>(args)...);
     return *ptr;
   }
@@ -68,20 +68,20 @@ public:
     visit([]<typename T>(T const& value) { value.~T(); });
   }
 
-  constexpr Union(Union const& other) noexcept : index_(other.index_) {
+  constexpr Union(Union const& other) noexcept : _index(other._index) {
     visit([&]<typename T>(T& value) {
-      T const& other_value = *reinterpret_cast<T const*>(other.bytes_.data());
+      T const& other_value = *reinterpret_cast<T const*>(other._bytes.data());
       memory::construct_at(&value, other_value);
     });
   }
-  constexpr Union(Union&& other) noexcept : index_(other.index_) {
+  constexpr Union(Union&& other) noexcept : _index(other._index) {
     visit([&]<typename T>(T& value) {
       T&& other_value =
-          memory::move(*reinterpret_cast<T*>(other.bytes_.data()));
+          memory::move(*reinterpret_cast<T*>(other._bytes.data()));
       memory::construct_at(&value, memory::move(other_value));
       other_value.~T();
     });
-    other.index_ = static_cast<IndexMemberType>(meta::Limits<usize>::MAX);
+    other._index = static_cast<IndexMemberType>(meta::Limits<usize>::MAX);
   }
 
   constexpr Union& operator=(this Union& self, Union const& other) noexcept {
@@ -89,23 +89,23 @@ public:
       return self;
     }
     self.visit([]<typename T>(T const& value) { value.~T(); });
-    self.index_ = other.index_;
+    self._index = other._index;
     self.visit([&]<typename T>(T& value) {
-      T const& other_value = *reinterpret_cast<T const*>(other.bytes_.data());
+      T const& other_value = *reinterpret_cast<T const*>(other._bytes.data());
       memory::construct_at(&value, other_value);
     });
     return self;
   }
   constexpr Union& operator=(this Union& self, Union&& other) noexcept {
     self.visit([]<typename T>(T const& value) { value.~T(); });
-    self.index_ = other.index_;
+    self._index = other._index;
     self.visit([&]<typename T>(T& value) {
       T&& other_value =
-          memory::move(*reinterpret_cast<T*>(other.bytes_.data()));
+          memory::move(*reinterpret_cast<T*>(other._bytes.data()));
       memory::construct_at(&value, memory::move(other_value));
       other_value.~T();
     });
-    other.index_ = static_cast<IndexMemberType>(meta::Limits<usize>::MAX);
+    other._index = static_cast<IndexMemberType>(meta::Limits<usize>::MAX);
     return self;
   }
 
@@ -119,12 +119,12 @@ public:
 
   constexpr Union& operator=(this Union& self, utils::Nil /*nil*/) noexcept {
     self.visit([]<typename T>(T const& value) { value.~T(); });
-    self.index_ = meta::Limits<IndexMemberType>::MAX;
+    self._index = meta::Limits<IndexMemberType>::MAX;
     return self;
   }
 
   [[nodiscard]] constexpr usize index(this Union const& self) noexcept {
-    return self.index_;
+    return self._index;
   }
 
   template <typename Self, typename F>
@@ -133,8 +133,8 @@ public:
   {
     usize index = 0;
     (..., [&] {
-      if (index++ == self.index_) {
-        auto* bytes = memory::forward<Self>(self).bytes_.data();
+      if (index++ == self._index) {
+        auto* bytes = memory::forward<Self>(self)._bytes.data();
         using Ptr   = meta::CopyCV<Self, Ts>*;
         Ptr ptr     = reinterpret_cast<Ptr>(bytes);
         using Ref   = meta::CopyCVRef<Self&&, Ts>;
@@ -174,16 +174,16 @@ public:
 
   template <usize I, typename Self>
   constexpr auto&& get(this Self&& self) noexcept {
-    debug::assert_eq(self.index_, I, "{} is not expected value {}",
+    debug::assert_eq(self._index, I, "{} is not expected value {}",
                      meta::TYPE_STRING<Union>, I);
     auto ptr = reinterpret_cast<meta::CopyCV<Self, Ts...[I]>*>(
-        memory::forward<Self>(self).bytes_.data());
+        memory::forward<Self>(self)._bytes.data());
     return memory::forward<meta::CopyCVRef<Self&&, Ts...[I]>>(*ptr);
   }
 
   template <usize I, typename Self>
   constexpr auto&& get_unchecked(this Self&& self) noexcept {
-    debug::assume_ifdef_ndebug(self.index_ == I);
+    debug::assume_ifdef_ndebug(self._index == I);
     return memory::forward<meta::CopyCVRef<Self&&, Ts...[I]>>(
         memory::forward<Self>(self).template get<I>());
   }
@@ -191,11 +191,11 @@ public:
   template <usize I, typename Self>
   constexpr auto get_option(this Self&& self) noexcept
       -> containers::Option<meta::CopyCVRef<Self&&, Ts... [I]>> {
-        if (self.index_ != I) [[unlikely]] {
+        if (self._index != I) [[unlikely]] {
           return utils::NIL;
         }
         auto ptr = reinterpret_cast<meta::CopyCV<Self, Ts...[I]>*>(
-            memory::forward<Self>(self).bytes_.data());
+            memory::forward<Self>(self)._bytes.data());
         return memory::forward<meta::CopyCVRef<Self&&, Ts...[I]>>(*ptr);
       }
 
@@ -230,7 +230,7 @@ public:
 
   constexpr bool operator==(this Union const& self,
                             Union const&      other) noexcept {
-    if (self.index_ != other.index_) {
+    if (self._index != other._index) {
       return false;
     }
     return self.visit([&other]<typename T>(T const& value) {
@@ -240,10 +240,10 @@ public:
 
 private:
   alignas(math::max(alignof(Ts)...))
-      StackArray<u8, math::max(sizeof(Ts)...)> bytes_;
+      StackArray<u8, math::max(sizeof(Ts)...)> _bytes;
   using IndexMemberType =
       meta::Conditional<sizeof...(Ts) <= meta::Limits<u8>::MAX, u8, usize>;
-  IndexMemberType index_ = meta::Limits<IndexMemberType>::MAX;
+  IndexMemberType _index = meta::Limits<IndexMemberType>::MAX;
 }; // namespace yacsl::containers
 
 } // namespace yacsl::containers

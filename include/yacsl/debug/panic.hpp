@@ -32,7 +32,7 @@ template <typename... Args>
 [[noreturn]]
 void unreachable(fmt::FormatString<Args...> const& /*fmt*/,
                  Args&&... /*args*/) noexcept {
-  __builtin_unreachable();
+  __builtin__unreachable();
 }
 
 #else

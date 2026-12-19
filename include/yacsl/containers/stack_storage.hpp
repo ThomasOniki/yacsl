@@ -41,11 +41,11 @@ private:
   [[nodiscard]] constexpr auto*
   ptr(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
     return reinterpret_cast<meta::CopyCV<Self, T>*>(
-        memory::forward<Self>(self).data_.data());
+        memory::forward<Self>(self)._data.data());
   }
 
 private:
-  alignas(T) StackArray<u8, sizeof(T)> data_{};
+  alignas(T) StackArray<u8, sizeof(T)> _data{};
 };
 
 } // namespace yacsl::containers

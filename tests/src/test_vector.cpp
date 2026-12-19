@@ -610,13 +610,13 @@ static void test_copy_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
     auto vec_b = Vector<SMFTracker, N, TestAllocator>(len_b);
 
     for (yacsl::u32 i = 0; i < len_a; ++i) {
-      vec_a[i].name_.clear();
-      vec_a[i].name_.printf_to("A%u", i);
+      vec_a[i]._name.clear();
+      vec_a[i]._name.printf_to("A%u", i);
     }
 
     for (yacsl::u32 i = 0; i < len_b; ++i) {
-      vec_b[i].name_.clear();
-      vec_b[i].name_.printf_to("B%u", i);
+      vec_b[i]._name.clear();
+      vec_b[i]._name.printf_to("B%u", i);
     }
 
     clear_logs();
@@ -681,13 +681,13 @@ static void test_move_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
     auto vec_b = Vector<SMFTracker, N, TestAllocator>(len_b);
 
     for (yacsl::u32 i = 0; i < len_a; ++i) {
-      vec_a[i].name_.clear();
-      vec_a[i].name_.printf_to("A%u", i);
+      vec_a[i]._name.clear();
+      vec_a[i]._name.printf_to("A%u", i);
     }
 
     for (yacsl::u32 i = 0; i < len_b; ++i) {
-      vec_b[i].name_.clear();
-      vec_b[i].name_.printf_to("B%u", i);
+      vec_b[i]._name.clear();
+      vec_b[i]._name.printf_to("B%u", i);
     }
 
     clear_logs();

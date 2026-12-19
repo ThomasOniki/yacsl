@@ -43,7 +43,7 @@ usize Process::Output::read(this Output&      self,
                             ranges::Slice<u8> buffer) noexcept {
   DWORD   ret = 0;
   WINBOOL result =
-      ReadFile(self.handle_, buffer.data(),
+      ReadFile(self._handle, buffer.data(),
                    static_cast<DWORD>(buffer.len()), &ret, nullptr);
   if (result == FALSE) [[unlikely]] {
     DWORD err = GetLastError();
@@ -60,7 +60,7 @@ void Process::Input::write(this Input&             self,
   usize to_write = bytes.len();
   while (to_write > 0) {
     DWORD written = 0;
-    windows::try_win32(WriteFile(self.handle_, bytes.data(),
+    windows::try_win32(WriteFile(self._handle, bytes.data(),
                                      static_cast<DWORD>(bytes.len()), &written,
                                      nullptr));
     to_write -= static_cast<usize>(written);
@@ -69,40 +69,40 @@ void Process::Input::write(this Input&             self,
 
 void Process::open_files(this Process& self, void* pvoid_state) noexcept {
   State& state = *static_cast<State*>(pvoid_state);
-  if (self.stdin_type_ == TYPE_FILE) {
+  if (self._stdin_type == TYPE_FILE) {
     state.info.hStdInput =
-        fs::open_handle(state.opts->input.file_info_.path,
-                                  state.opts->input.file_info_.flags |
+        fs::open_handle(state.opts->input._file_info.path,
+                                  state.opts->input._file_info.flags |
                                       fs::OpenFlags::Read |
                                       fs::OpenFlags::Inheritable)
             .value();
-  } else if (self.stdin_type_ == Null) {
+  } else if (self._stdin_type == Null) {
     state.info.hStdInput =
         fs::open_handle("NUL", fs::OpenFlags::Read |
                                              fs::OpenFlags::Inheritable)
             .value();
   }
-  if (self.stdout_type_ == TYPE_FILE) {
+  if (self._stdout_type == TYPE_FILE) {
     state.info.hStdOutput =
-        fs::open_handle(state.opts->output.file_info_.path,
-                                  state.opts->output.file_info_.flags |
+        fs::open_handle(state.opts->output._file_info.path,
+                                  state.opts->output._file_info.flags |
                                       fs::OpenFlags::Write |
                                       fs::OpenFlags::Inheritable)
             .value();
-  } else if (self.stdout_type_ == Null) {
+  } else if (self._stdout_type == Null) {
     state.info.hStdOutput =
         fs::open_handle("NUL", fs::OpenFlags::Write |
                                              fs::OpenFlags::Inheritable)
             .value();
   }
-  if (self.stderr_type_ == TYPE_FILE) {
+  if (self._stderr_type == TYPE_FILE) {
     state.info.hStdError =
-        fs::open_handle(state.opts->error.file_info_.path,
-                                  state.opts->error.file_info_.flags |
+        fs::open_handle(state.opts->error._file_info.path,
+                                  state.opts->error._file_info.flags |
                                       fs::OpenFlags::Write |
                                       fs::OpenFlags::Inheritable)
             .value();
-  } else if (self.stderr_type_ == Null) {
+  } else if (self._stderr_type == Null) {
     state.info.hStdError =
         fs::open_handle("NUL", fs::OpenFlags::Write |
                                              fs::OpenFlags::Inheritable)
@@ -125,36 +125,36 @@ static containers::StackArray<HANDLE, 2> create_pipe() {
 void Process::create_pipes(this Process& self, void* pvoid_state) noexcept {
   State& state = *static_cast<State*>(pvoid_state);
 
-  if (self.stdin_type_ == Pipe) {
+  if (self._stdin_type == Pipe) {
     state.stdin_pipe = create_pipe();
     windows::try_win32(
         SetHandleInformation(state.stdin_pipe[1], HANDLE_FLAG_INHERIT, 0));
     state.info.hStdInput      = state.stdin_pipe[0];
-    self.stdin_input_.handle_ = state.stdin_pipe[1];
-  } else if (self.stdin_type_ == TYPE_OTHER_PIPE) {
-    state.info.hStdInput = state.opts->input.other_pipe_handle_;
+    self._stdin_input._handle = state.stdin_pipe[1];
+  } else if (self._stdin_type == TYPE_OTHER_PIPE) {
+    state.info.hStdInput = state.opts->input._other_pipe_handle;
     windows::try_win32(SetHandleInformation(
         state.info.hStdInput, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT));
   }
-  if (self.stdout_type_ == Pipe) {
+  if (self._stdout_type == Pipe) {
     state.stdout_pipe = create_pipe();
     windows::try_win32(
         SetHandleInformation(state.stdout_pipe[0], HANDLE_FLAG_INHERIT, 0));
     state.info.hStdOutput       = state.stdout_pipe[1];
-    self.stdout_output_.handle_ = state.stdout_pipe[0];
-  } else if (self.stdout_type_ == TYPE_OTHER_PIPE) {
-    state.info.hStdOutput = state.opts->output.other_pipe_handle_;
+    self._stdout_output._handle = state.stdout_pipe[0];
+  } else if (self._stdout_type == TYPE_OTHER_PIPE) {
+    state.info.hStdOutput = state.opts->output._other_pipe_handle;
     windows::try_win32(SetHandleInformation(
         state.info.hStdOutput, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT));
   }
-  if (self.stderr_type_ == Pipe) {
+  if (self._stderr_type == Pipe) {
     state.stderr_pipe = create_pipe();
     windows::try_win32(
         SetHandleInformation(state.stderr_pipe[0], HANDLE_FLAG_INHERIT, 0));
     state.info.hStdError        = state.stderr_pipe[1];
-    self.stderr_output_.handle_ = state.stderr_pipe[0];
-  } else if (self.stderr_type_ == TYPE_OTHER_PIPE) {
-    state.info.hStdError = state.opts->error.other_pipe_handle_;
+    self._stderr_output._handle = state.stderr_pipe[0];
+  } else if (self._stderr_type == TYPE_OTHER_PIPE) {
+    state.info.hStdError = state.opts->error._other_pipe_handle;
     windows::try_win32(SetHandleInformation(
         state.info.hStdError, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT));
   }
@@ -164,26 +164,26 @@ void Process::cleanup_after_spawn(this Process& self,
                                   void*         pvoid_state) noexcept {
   State& state = *static_cast<State*>(pvoid_state);
 
-  if (self.stdin_type_ == TYPE_FILE || self.stdin_type_ == Type::Null) {
+  if (self._stdin_type == TYPE_FILE || self._stdin_type == Type::Null) {
     windows::try_win32(CloseHandle(state.info.hStdInput));
-  } else if (self.stdin_type_ == Pipe) {
+  } else if (self._stdin_type == Pipe) {
     windows::try_win32(CloseHandle(state.stdin_pipe[0]));
-  } else if (self.stdin_type_ == TYPE_OTHER_PIPE) {
-    windows::try_win32(CloseHandle(state.opts->input.other_pipe_handle_));
+  } else if (self._stdin_type == TYPE_OTHER_PIPE) {
+    windows::try_win32(CloseHandle(state.opts->input._other_pipe_handle));
   }
-  if (self.stdout_type_ == TYPE_FILE || self.stdout_type_ == Type::Null) {
+  if (self._stdout_type == TYPE_FILE || self._stdout_type == Type::Null) {
     windows::try_win32(CloseHandle(state.info.hStdOutput));
-  } else if (self.stdout_type_ == Pipe) {
+  } else if (self._stdout_type == Pipe) {
     windows::try_win32(CloseHandle(state.stdout_pipe[1]));
-  } else if (self.stdout_type_ == TYPE_OTHER_PIPE) {
-    windows::try_win32(CloseHandle(state.opts->output.other_pipe_handle_));
+  } else if (self._stdout_type == TYPE_OTHER_PIPE) {
+    windows::try_win32(CloseHandle(state.opts->output._other_pipe_handle));
   }
-  if (self.stderr_type_ == TYPE_FILE || self.stderr_type_ == Type::Null) {
+  if (self._stderr_type == TYPE_FILE || self._stderr_type == Type::Null) {
     windows::try_win32(CloseHandle(state.info.hStdError));
-  } else if (self.stderr_type_ == Pipe) {
+  } else if (self._stderr_type == Pipe) {
     windows::try_win32(CloseHandle(state.stderr_pipe[1]));
-  } else if (self.stderr_type_ == TYPE_OTHER_PIPE) {
-    windows::try_win32(CloseHandle(state.opts->error.other_pipe_handle_));
+  } else if (self._stderr_type == TYPE_OTHER_PIPE) {
+    windows::try_win32(CloseHandle(state.opts->error._other_pipe_handle));
   }
 }
 
@@ -227,9 +227,9 @@ static containers::String make_command_line_string(char const* const* argv) {
 containers::Result<Process, Process::SpawnError>
 Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
   Process spawned;
-  spawned.stdin_type_  = opts.input.type_;
-  spawned.stdout_type_ = opts.output.type_;
-  spawned.stderr_type_ = opts.error.type_;
+  spawned._stdin_type  = opts.input._type;
+  spawned._stdout_type = opts.output._type;
+  spawned._stderr_type = opts.error._type;
 
   State state = {
       .info =
@@ -249,13 +249,13 @@ Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
               .wShowWindow     = 0,
               .cbReserved2     = 0,
               .lpReserved2     = nullptr,
-              .hStdInput       = spawned.stdin_type_ == Inherit
+              .hStdInput       = spawned._stdin_type == Inherit
                                      ? GetStdHandle(STD_INPUT_HANDLE)
                                      : nullptr,
-              .hStdOutput      = spawned.stdout_type_ == Inherit
+              .hStdOutput      = spawned._stdout_type == Inherit
                                      ? GetStdHandle(STD_OUTPUT_HANDLE)
                                      : nullptr,
-              .hStdError       = spawned.stderr_type_ == Inherit
+              .hStdError       = spawned._stderr_type == Inherit
                                      ? GetStdHandle(STD_ERROR_HANDLE)
                                      : nullptr,
           },
@@ -288,8 +288,8 @@ Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
   }
 
   windows::try_win32(CloseHandle(proc_info.hThread));
-  spawned.handle_ = proc_info.hProcess;
-  spawned.group_  = proc_info.dwProcessId;
+  spawned._handle = proc_info.hProcess;
+  spawned._group  = proc_info.dwProcessId;
 
   spawned.cleanup_after_spawn(&state);
   return spawned;
@@ -310,22 +310,22 @@ static containers::String drain_pipe(Process::Output* output) noexcept {
 
 void Process::cleanup_before_wait(this Process& self,
                                   ExitStatus*   status) noexcept {
-  if (self.stdin_type_ == Pipe &&
-      self.stdin_input_.handle_ != fs::NIL_HANDLE) {
-    windows::try_win32(CloseHandle(self.stdin_input_.handle_));
-    self.stdin_input_.handle_ = fs::NIL_HANDLE;
+  if (self._stdin_type == Pipe &&
+      self._stdin_input._handle != fs::NIL_HANDLE) {
+    windows::try_win32(CloseHandle(self._stdin_input._handle));
+    self._stdin_input._handle = fs::NIL_HANDLE;
   }
-  if (self.stdout_type_ == Pipe &&
-      self.stdout_output_.handle_ != fs::NIL_HANDLE) {
-    status->unread_stdout = drain_pipe(&self.stdout_output_);
-    windows::try_win32(CloseHandle(self.stdout_output_.handle_));
-    self.stdout_output_.handle_ = fs::NIL_HANDLE;
+  if (self._stdout_type == Pipe &&
+      self._stdout_output._handle != fs::NIL_HANDLE) {
+    status->unread_stdout = drain_pipe(&self._stdout_output);
+    windows::try_win32(CloseHandle(self._stdout_output._handle));
+    self._stdout_output._handle = fs::NIL_HANDLE;
   }
-  if (self.stderr_type_ == Pipe &&
-      self.stderr_output_.handle_ != fs::NIL_HANDLE) {
-    status->unread_stderr = drain_pipe(&self.stderr_output_);
-    windows::try_win32(CloseHandle(self.stderr_output_.handle_));
-    self.stderr_output_.handle_ = fs::NIL_HANDLE;
+  if (self._stderr_type == Pipe &&
+      self._stderr_output._handle != fs::NIL_HANDLE) {
+    status->unread_stderr = drain_pipe(&self._stderr_output);
+    windows::try_win32(CloseHandle(self._stderr_output._handle));
+    self._stderr_output._handle = fs::NIL_HANDLE;
   }
 }
 
@@ -338,21 +338,21 @@ Process::ExitStatus Process::wait(this Process& self) noexcept {
       .signal        = Signal{0},
       .stopped       = Signal{0},
   };
-  if (self.handle_ == nullptr) {
+  if (self._handle == nullptr) {
     return status;
   }
 
   self.cleanup_before_wait(&status);
 
-  debug::assert_(WaitForSingleObject(self.handle_, INFINITE) == WAIT_OBJECT_0,
+  debug::assert_(WaitForSingleObject(self._handle, INFINITE) == WAIT_OBJECT_0,
                  "WaitForSingleObject failed: {}", windows::win_err_str());
 
   DWORD code = 0;
-  windows::try_win32(GetExitCodeProcess(self.handle_, &code));
+  windows::try_win32(GetExitCodeProcess(self._handle, &code));
   status.exit_code = static_cast<u32>(code);
 
-  windows::try_win32(CloseHandle(self.handle_));
-  self.handle_ = NIL_PROCESS_HANDLE;
+  windows::try_win32(CloseHandle(self._handle));
+  self._handle = NIL_PROCESS_HANDLE;
 
   return status;
 }
@@ -360,11 +360,11 @@ Process::ExitStatus Process::wait(this Process& self) noexcept {
 // NOLINTNEXTLINE(readability-make-member-function-const)
 void Process::send_signal(this Process& self, Signal signal) noexcept {
   if (signal == Signal::SigInt) {
-    windows::try_win32(GenerateConsoleCtrlEvent(CTRL_C_EVENT, self.group_));
+    windows::try_win32(GenerateConsoleCtrlEvent(CTRL_C_EVENT, self._group));
   } else {
-    windows::try_win32(TerminateProcess(self.handle_, 1));
+    windows::try_win32(TerminateProcess(self._handle, 1));
   }
-  self.handle_ = nullptr;
+  self._handle = nullptr;
 }
 
 } // namespace yacsl::os

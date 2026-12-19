@@ -16,30 +16,30 @@ public:
   RefCounted(T&& value) : RefCounted(memory::move(value), A()) {}
 
   explicit RefCounted(T const& value, A allocator)
-      : ptr_(allocator.template allocate<Data>(1).data()) {
-    memory::construct_at(ptr_, value, 1, memory::move(allocator));
+      : _ptr(allocator.template allocate<Data>(1).data()) {
+    memory::construct_at(_ptr, value, 1, memory::move(allocator));
   }
   explicit RefCounted(T&& value, A allocator)
-      : ptr_(allocator.template allocate<Data>(1).data()) {
-    memory::construct_at(ptr_, memory::move(value), 1, memory::move(allocator));
+      : _ptr(allocator.template allocate<Data>(1).data()) {
+    memory::construct_at(_ptr, memory::move(value), 1, memory::move(allocator));
   }
 
-  RefCounted(RefCounted const& other) noexcept : ptr_(other.ptr_) {
-    Increment(ptr_->count);
+  RefCounted(RefCounted const& other) noexcept : _ptr(other._ptr) {
+    Increment(_ptr->count);
   }
-  RefCounted(RefCounted&& other) noexcept : ptr_(other.ptr_) {
-    other.ptr_ = nullptr;
+  RefCounted(RefCounted&& other) noexcept : _ptr(other._ptr) {
+    other._ptr = nullptr;
   }
   RefCounted& operator=(this RefCounted&  self,
                         RefCounted const& other) noexcept {
     self.release();
-    self.ptr_ = other.ptr_;
-    Increment(self.ptr_->count);
+    self._ptr = other._ptr;
+    Increment(self._ptr->count);
   }
   RefCounted& operator=(this RefCounted& self, RefCounted&& other) noexcept {
     self.release();
-    self.ptr_  = other.ptr_;
-    other.ptr_ = nullptr;
+    self._ptr  = other._ptr;
+    other._ptr = nullptr;
   }
 
   ~RefCounted() noexcept { release(); }
@@ -48,31 +48,31 @@ public:
   [[nodiscard]] constexpr auto&&
   get(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
     return memory::forward<meta::CopyCVRef<Self&&, T>>(
-        *memory::forward<Self>(self).ptr_);
+        *memory::forward<Self>(self)._ptr);
   }
   template <typename Self>
   [[nodiscard]] constexpr auto&&
   operator*(this Self&& self YACSL_LIFETIMEBOUND) {
     return memory::forward<meta::CopyCVRef<Self&&, T>>(
-        *memory::forward<Self>(self).ptr_);
+        *memory::forward<Self>(self)._ptr);
   }
   template <typename Self>
   [[nodiscard]] constexpr meta::CopyCV<Self, T>*
   operator->(this Self&& self YACSL_LIFETIMEBOUND) {
-    return memory::forward<Self>(self).ptr_;
+    return memory::forward<Self>(self)._ptr;
   }
 
 private:
   void release(this RefCounted& self) {
-    if (self.ptr_ == nullptr) {
+    if (self._ptr == nullptr) {
       return;
     }
-    if (Decrement(self.ptr_->count) > 0) {
+    if (Decrement(self._ptr->count) > 0) {
       return;
     }
-    A alloc = memory::move(self.ptr_->alloc);
-    self.ptr_->~Data();
-    alloc.template free<Data>(self.ptr_);
+    A alloc = memory::move(self._ptr->alloc);
+    self._ptr->~Data();
+    alloc.template free<Data>(self._ptr);
   }
 
 private:
@@ -81,7 +81,7 @@ private:
     SizeT                     count;
     YACSL_NO_UNIQUE_ADDRESS A alloc;
   };
-  Data* ptr_;
+  Data* _ptr;
 };
 
 template <typename T, memory::AllocatorType A, meta::Integral SizeT = usize>

@@ -30,7 +30,7 @@ usize debug_string_len(ranges::GenericStringView<T, usize> str) noexcept {
   return len;
 }
 
-inline char* write_debug_char_below_0x20(YACSL_LIFETIMEBOUND char* buf,
+inline char* _write_debug_char_below0x20(YACSL_LIFETIMEBOUND char* buf,
                                          char                      chr) {
   buf[0] = '\\';
   switch (chr) {
@@ -80,10 +80,10 @@ char* write_debug_char(YACSL_LIFETIMEBOUND char* buf, T chr) {
     }
     return write_char(buf, chr);
   }
-  return write_debug_char_below_0x20(buf, static_cast<char>(uchr));
+  return _write_debug_char_below0x20(buf, static_cast<char>(uchr));
 }
 
-inline void write_debug_char_below_0x20(containers::String& buf, char chr) {
+inline void _write_debug_char_below0x20(containers::String& buf, char chr) {
   char* str = nullptr;
   switch (chr) {
   case '\n':
@@ -144,7 +144,7 @@ void write_debug_char(containers::String& buf, T chr) {
       write_char(buf, chr);
     }
   } else {
-    write_debug_char_below_0x20(buf, static_cast<char>(uchr));
+    _write_debug_char_below0x20(buf, static_cast<char>(uchr));
   }
 }
 

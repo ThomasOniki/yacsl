@@ -11,27 +11,27 @@ namespace yacsl::containers {
 
 template <typename T> class Option {
 public:
-  constexpr Option(utils::Nil /*nil*/) noexcept : is_value_(false) {}
+  constexpr Option(utils::Nil /*nil*/) noexcept : _is_value(false) {}
 
   template <typename... Args>
-  constexpr Option(Args&&... args) noexcept : is_value_(true) {
-    value_.construct(memory::forward<Args>(args)...);
+  constexpr Option(Args&&... args) noexcept : _is_value(true) {
+    _value.construct(memory::forward<Args>(args)...);
   }
 
   constexpr ~Option() noexcept {
-    if (is_value_) {
-      value_.destruct();
+    if (_is_value) {
+      _value.destruct();
     }
   }
 
-  constexpr Option(Option const& other) noexcept : is_value_(other.is_value_) {
-    if (is_value_) {
-      value_.construct(*other.value_);
+  constexpr Option(Option const& other) noexcept : _is_value(other._is_value) {
+    if (_is_value) {
+      _value.construct(*other._value);
     }
   }
-  constexpr Option(Option&& other) noexcept : is_value_(other.is_value_) {
-    if (is_value_) {
-      value_.construct(memory::move(*other.value_));
+  constexpr Option(Option&& other) noexcept : _is_value(other._is_value) {
+    if (_is_value) {
+      _value.construct(memory::move(*other._value));
     }
   }
 
@@ -40,122 +40,122 @@ public:
     if (&other == &self) [[unlikely]] {
       return self;
     }
-    if (self.is_value_) {
-      self.value_.destruct();
+    if (self._is_value) {
+      self._value.destruct();
     }
-    self.is_value_ = other.is_value_;
-    if (self.is_value_) {
-      self.value_.construct(*other.value_);
+    self._is_value = other._is_value;
+    if (self._is_value) {
+      self._value.construct(*other._value);
     }
     return self;
   }
   constexpr Option& operator=(this Option& self YACSL_LIFETIMEBOUND,
                               Option&&          other) noexcept {
-    if (self.is_value_) {
-      self.value_.destruct();
+    if (self._is_value) {
+      self._value.destruct();
     }
-    self.is_value_ = other.is_value_;
-    if (self.is_value_) {
-      self.value_.construct(memory::move(*other.value_));
+    self._is_value = other._is_value;
+    if (self._is_value) {
+      self._value.construct(memory::move(*other._value));
     }
     return self;
   }
 
   constexpr Option& operator=(this Option& self YACSL_LIFETIMEBOUND,
                               utils::Nil /*nil*/) noexcept {
-    if (self.is_value_) {
-      self.value_.destruct();
-      self.is_value_ = false;
+    if (self._is_value) {
+      self._value.destruct();
+      self._is_value = false;
     }
     return self;
   }
   constexpr Option& operator=(this Option& self YACSL_LIFETIMEBOUND,
                               T const&          value) noexcept {
-    if (self.is_value_) {
-      self.value_.destruct();
+    if (self._is_value) {
+      self._value.destruct();
     }
-    self.is_value_ = true;
-    self.value_.construct(value);
+    self._is_value = true;
+    self._value.construct(value);
     return self;
   }
   constexpr Option& operator=(this Option& self YACSL_LIFETIMEBOUND,
                               T&&               value) noexcept {
-    if (self.is_value_) {
-      self.value_.destruct();
+    if (self._is_value) {
+      self._value.destruct();
     }
-    self.is_value_ = true;
-    self.value_.construct(memory::move(value));
+    self._is_value = true;
+    self._value.construct(memory::move(value));
     return self;
   }
 
   template <typename Self, typename... Args>
   constexpr auto&& emplace(this Self&& self YACSL_LIFETIMEBOUND,
                            Args&&... args) {
-    if (self.is_value_) {
-      self.value_.destruct();
+    if (self._is_value) {
+      self._value.destruct();
     }
-    self.is_value_ = true;
-    return memory::forward<Self>(self).value_.construct(
+    self._is_value = true;
+    return memory::forward<Self>(self)._value.construct(
         memory::forward<Args>(args)...);
   }
 
   [[nodiscard]] constexpr bool operator==(this Option const& self,
                                           utils::Nil /*nil*/) noexcept {
-    return !self.is_value_;
+    return !self._is_value;
   }
   [[nodiscard]] constexpr bool operator==(this Option const& self,
                                           T const&           value) noexcept {
-    return self.is_value_ && *self.value_ == value;
+    return self._is_value && *self._value == value;
   }
 
   [[nodiscard]] constexpr bool is_nil(this Option const& self) noexcept {
-    return !self.is_value_;
+    return !self._is_value;
   }
   [[nodiscard]] constexpr bool is_value(this Option const& self) noexcept {
-    return self.is_value_;
+    return self._is_value;
   }
 
   template <typename Self>
   [[nodiscard]] constexpr auto&& value(this Self&& self) noexcept {
-    yacsl::debug::assert_(self.is_value_, "Option<{}> is nil.",
+    yacsl::debug::assert_(self._is_value, "Option<{}> is nil.",
                           meta::TYPE_STRING<T>);
-    return *memory::forward<Self>(self).value_;
+    return *memory::forward<Self>(self)._value;
   }
   template <typename Self>
   [[nodiscard]] constexpr auto&& value_unchecked(this Self&& self) noexcept {
-    yacsl::debug::assert_unchecked(self.is_value_, "Option<{}> is nil.",
+    yacsl::debug::assert_unchecked(self._is_value, "Option<{}> is nil.",
                                    meta::TYPE_STRING<T>);
-    return *memory::forward<Self>(self).value_;
+    return *memory::forward<Self>(self)._value;
   }
 
   template <typename Self, typename... Args>
   [[nodiscard]] constexpr T value_or(this Self&& self,
                                      Args&&... args) noexcept {
-    if (self.is_value_) {
-      return *memory::forward<Self>(self).value_;
+    if (self._is_value) {
+      return *memory::forward<Self>(self)._value;
     }
     return T(memory::forward<Args>(args)...);
   }
 
   template <typename Self, typename F>
   auto transform(this Self&& self, F&& func)
-      -> Option<decltype(func(*self.value_))> {
-    if (self.is_value_) {
-      return memory::forward<F>(func)(*memory::forward<Self>(self).value_);
+      -> Option<decltype(func(*self._value))> {
+    if (self._is_value) {
+      return memory::forward<F>(func)(*memory::forward<Self>(self)._value);
     }
     return utils::NIL;
   }
 
 private:
-  StackStorage<T> value_;
-  bool            is_value_;
+  StackStorage<T> _value;
+  bool            _is_value;
 };
 
 template <meta::ReferenceType T> class Option<T> {
 public:
   constexpr Option(utils::Nil /*nil*/) noexcept {}
 
-  constexpr Option(T value) noexcept : ptr_(&value) {}
+  constexpr Option(T value) noexcept : _ptr(&value) {}
 
   constexpr ~Option() noexcept                                      = default;
   constexpr Option(Option const&) noexcept                          = default;
@@ -165,63 +165,63 @@ public:
 
   constexpr Option& operator=(this Option& self YACSL_LIFETIMEBOUND,
                               utils::Nil /*nil*/) noexcept {
-    self.ptr_ = nullptr;
+    self._ptr = nullptr;
     return self;
   }
   constexpr Option& operator=(this Option& self YACSL_LIFETIMEBOUND,
                               T                 value) noexcept {
-    self.ptr_ = &value;
+    self._ptr = &value;
     return self;
   }
 
   constexpr T emplace(this Option& self YACSL_LIFETIMEBOUND, T value) {
-    self.ptr_ = &value;
-    return memory::forward<T>(*self.ptr_);
+    self._ptr = &value;
+    return memory::forward<T>(*self._ptr);
   }
 
   [[nodiscard]] constexpr bool is_nil(this Option const& self) noexcept {
-    return self.ptr_ == nullptr;
+    return self._ptr == nullptr;
   }
   [[nodiscard]] constexpr bool is_value(this Option const& self) noexcept {
-    return self.ptr_ != nullptr;
+    return self._ptr != nullptr;
   }
 
   [[nodiscard]] constexpr bool operator==(this Option const& self,
                                           utils::Nil /*nil*/) noexcept {
-    return self.ptr_ == nullptr;
+    return self._ptr == nullptr;
   }
   [[nodiscard]] constexpr bool operator==(
       this Option const&                                     self,
       meta::CopyReference<T, meta::RemoveReference<T> const> value) noexcept {
-    return self.ptr_ != nullptr && self.ptr_ == &value;
+    return self._ptr != nullptr && self._ptr == &value;
   }
 
   template <typename Self>
   [[nodiscard]] constexpr auto&& value(this Self&& self) noexcept {
-    yacsl::debug::assert_(self.ptr_ != nullptr, "Option<{}> is nil.",
+    yacsl::debug::assert_(self._ptr != nullptr, "Option<{}> is nil.",
                           meta::TYPE_STRING<T>);
     return memory::forward<meta::CopyCV<Self, T>>(
-        *memory::forward<Self>(self).ptr_);
+        *memory::forward<Self>(self)._ptr);
   }
   template <typename Self>
   [[nodiscard]] constexpr auto&& value_unchecked(this Self&& self) noexcept {
-    yacsl::debug::assert_unchecked(self.ptr_ != nullptr, "Option<{}> is nil.",
+    yacsl::debug::assert_unchecked(self._ptr != nullptr, "Option<{}> is nil.",
                                    meta::TYPE_STRING<T>);
     return memory::forward<meta::CopyCV<Self, T>>(
-        *memory::forward<Self>(self).ptr_);
+        *memory::forward<Self>(self)._ptr);
   }
 
   template <typename Self, typename F>
   auto transform(this Self&& self, F&& func)
-      -> Option<decltype(func(*self.ptr_))> {
-    if (self.ptr_ != nullptr) {
-      return memory::forward<F>(func)(*memory::forward<Self>(self).ptr_);
+      -> Option<decltype(func(*self._ptr))> {
+    if (self._ptr != nullptr) {
+      return memory::forward<F>(func)(*memory::forward<Self>(self)._ptr);
     }
     return utils::NIL;
   }
 
 private:
-  meta::RemoveReference<T>* ptr_ = nullptr;
+  meta::RemoveReference<T>* _ptr = nullptr;
 };
 
 } // namespace yacsl::containers

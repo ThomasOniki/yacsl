@@ -46,7 +46,7 @@ static void test_insert() {
       map.try_insert(yacsl::memory::move(key2), SMFTracker("value2"));
   EXPECT(result1.is_value());
   if (result1.is_value()) {
-    EXPECT_STREQ(result1.value_unchecked().name_.ptr, "value2 (moved)");
+    EXPECT_STREQ(result1.value_unchecked()._name.ptr, "value2 (moved)");
   }
 
   EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'value2'\n"
@@ -59,7 +59,7 @@ static void test_insert() {
   auto result2 = map.try_insert(Key("key2"), SMFTracker("value2"));
   EXPECT(result2.is_error());
   if (result2.is_error()) {
-    EXPECT_STREQ(result2.error().name_.ptr, "value2 (moved)");
+    EXPECT_STREQ(result2.error()._name.ptr, "value2 (moved)");
     if (result1.is_value()) {
       EXPECT(&result1.value_unchecked() == &result2.error_unchecked());
     }
@@ -140,19 +140,19 @@ static void test_iter() {
   for (auto&& [key, value] : map) {
     if (key == Key("key1")) {
       EXPECT(value == SMFTracker("value1"), "value.name = %s\n",
-             value.name_.ptr);
+             value._name.ptr);
       EXPECT(!found1);
       found1 = true;
     } else if (key == Key("key2")) {
       EXPECT(value == SMFTracker("value2 (copy)"), "value.name = %s\n",
-             value.name_.ptr);
+             value._name.ptr);
       EXPECT(!found2);
       found2 = true;
     } else {
       EXPECT(key == Key("longer key"), "key.name = %s\n",
-             key.tracker.name_.ptr);
+             key.tracker._name.ptr);
       EXPECT(value == SMFTracker("value3 (moved)"), "value.name = %s\n",
-             value.name_.ptr);
+             value._name.ptr);
       EXPECT(!found3);
       found3 = true;
     }

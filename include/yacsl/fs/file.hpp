@@ -26,7 +26,7 @@ public:
     return open(path.c_str(), flags);
   }
 
-  // This doesn't duplicate the standard streams, it just sets handle_ to the
+  // This doesn't duplicate the standard streams, it just sets _handle to the
   // sentinel values for the standard handles.
   [[nodiscard]] static File open_stdin() noexcept YACSL_API;
   [[nodiscard]] static File open_stdout() noexcept YACSL_API;
@@ -39,24 +39,24 @@ public:
     return access(path.c_str(), flags);
   }
 
-  constexpr File(Handle handle = NIL_HANDLE) noexcept : handle_(handle) {}
+  constexpr File(Handle handle = NIL_HANDLE) noexcept : _handle(handle) {}
   ~File() noexcept { close(); }
 
   File(File const&) = delete;
   File(File&& other) noexcept
-      : handle_(other.handle_), cursor_pos_(other.cursor_pos_),
-        is_tty_(other.is_tty_) {
-    other.handle_ = NIL_HANDLE;
+      : _handle(other._handle), _cursor_pos(other._cursor_pos),
+        _is_tty(other._is_tty) {
+    other._handle = NIL_HANDLE;
   }
 
   File& operator=(File const&) = delete;
 
   File& operator=(this File& self YACSL_LIFETIMEBOUND, File&& other) noexcept {
     self.close();
-    self.handle_     = other.handle_;
-    self.cursor_pos_ = other.cursor_pos_;
-    self.is_tty_     = other.is_tty_;
-    other.handle_    = NIL_HANDLE;
+    self._handle     = other._handle;
+    self._cursor_pos = other._cursor_pos;
+    self._is_tty     = other._is_tty;
+    other._handle    = NIL_HANDLE;
     return self;
   }
 
@@ -75,44 +75,44 @@ public:
   }
 
   [[nodiscard]] usize get_cursor(this File const& self) noexcept {
-    return self.cursor_pos_;
+    return self._cursor_pos;
   }
 
   [[nodiscard]] usize size(this File const& self) noexcept YACSL_API;
   void                invalidate_size_cache(this File& self) noexcept {
-    self.size_ = meta::Limits<usize>::MAX;
+    self._size = meta::Limits<usize>::MAX;
   }
 
   [[nodiscard]] bool is_tty(this File const& self) noexcept YACSL_API;
   void               invalidate_is_tty_cache(this File& self) noexcept {
-    self.is_tty_ = IsTtyFlag::NotComputed;
+    self._is_tty = IsTtyFlag::NotComputed;
   }
 
   void seek(this File& self, usize pos) noexcept {
-    self.has_seeked_ = true;
-    self.cursor_pos_ = pos;
+    self._has_seeked = true;
+    self._cursor_pos = pos;
   }
 
   [[nodiscard]] constexpr Handle handle(this File const& self) noexcept {
-    return self.handle_;
+    return self._handle;
   }
 
 private:
   void close(this File& self) noexcept YACSL_API;
 
 private:
-  Handle handle_     = NIL_HANDLE;
-  usize  cursor_pos_ = 0;
-  bool   has_seeked_ = false;
+  Handle _handle     = NIL_HANDLE;
+  usize  _cursor_pos = 0;
+  bool   _has_seeked = false;
 
-  mutable usize size_ = meta::Limits<usize>::MAX;
+  mutable usize _size = meta::Limits<usize>::MAX;
 
   enum class IsTtyFlag : u8 {
     False       = 0,
     True        = 1,
     NotComputed = 255,
   };
-  mutable IsTtyFlag is_tty_ = IsTtyFlag::NotComputed;
+  mutable IsTtyFlag _is_tty = IsTtyFlag::NotComputed;
 };
 
 } // namespace yacsl::fs

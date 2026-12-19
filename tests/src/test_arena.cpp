@@ -78,7 +78,7 @@ static void test_align() {
 static void test_rewind() {
   {
     yacsl::memory::Arena::Scope const scope(
-        yacsl::memory::MainArenaAllocator::get()); // test scope with ptr_ = 0
+        yacsl::memory::MainArenaAllocator::get()); // test scope with _ptr = 0
   }
   // Calls malloc so that the rewind test uses the same memory in and outside of
   // the scope.

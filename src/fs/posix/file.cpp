@@ -19,9 +19,9 @@
 namespace yacsl::fs {
 
 void File::close(this File& self) noexcept {
-  if (self.handle_ != NIL_HANDLE) {
-    os::posix::try_unix(::close(self.handle_));
-    self.handle_ = NIL_HANDLE;
+  if (self._handle != NIL_HANDLE) {
+    os::posix::try_unix(::close(self._handle));
+    self._handle = NIL_HANDLE;
   }
 }
 
@@ -32,61 +32,61 @@ File File::open_stderr() noexcept { return STDERR_FILENO; }
 // NOLINTBEGIN(readability-make-member-function-const)
 usize File::write(this File& self, ranges::Slice<u8 const> data) noexcept {
   // regular write(2) works on non-files (eg stdout) but pwrite(2) does not.
-  auto result = self.has_seeked_
-                    ? ::pwrite(self.handle_, data.data(), data.len(),
-                               static_cast<off_t>(self.cursor_pos_))
-                    : ::write(self.handle_, data.data(), data.len());
+  auto result = self._has_seeked
+                    ? ::pwrite(self._handle, data.data(), data.len(),
+                               static_cast<off_t>(self._cursor_pos))
+                    : ::write(self._handle, data.data(), data.len());
   if (static_cast<usize>(result) != data.len()) [[unlikely]] {
-    if (self.has_seeked_) {
+    if (self._has_seeked) {
       debug::panic("pwrite({}, {}, {}, {}) returned {}!\nerrno: {}",
-                   self.handle_, data.data(), data.len(), self.cursor_pos_,
+                   self._handle, data.data(), data.len(), self._cursor_pos,
                    result, os::posix::errno_str());
     }
-    debug::panic("write({}, {}, {}) returned {}!\nerrno: {}", self.handle_,
+    debug::panic("write({}, {}, {}) returned {}!\nerrno: {}", self._handle,
                  data.data(), data.len(), result, os::posix::errno_str());
   }
-  self.cursor_pos_ += data.len();
-  self.size_ = math::max(self.size_, self.cursor_pos_);
+  self._cursor_pos += data.len();
+  self._size = math::max(self._size, self._cursor_pos);
   return static_cast<usize>(result);
 }
 
 usize File::read(this File& self, ranges::Slice<u8> buffer) noexcept {
   // regular read(2) works on non-files (eg stdin) but pread(2) does not.
-  ssize_t result = self.has_seeked_
+  ssize_t result = self._has_seeked
                        ? os::posix::try_unix(
-                             ::pread(self.handle_, buffer.data(), buffer.len(),
-                                     static_cast<off_t>(self.cursor_pos_)))
+                             ::pread(self._handle, buffer.data(), buffer.len(),
+                                     static_cast<off_t>(self._cursor_pos)))
                        : os::posix::try_unix(
-                             ::read(self.handle_, buffer.data(), buffer.len()));
+                             ::read(self._handle, buffer.data(), buffer.len()));
   if (static_cast<usize>(result) != buffer.len()) [[unlikely]] {
-    if (self.has_seeked_) {
+    if (self._has_seeked) {
       debug::panic("pread({}, {}, {}, {}) returned {}!\nerrno: {}",
-                   self.handle_, buffer.data(), buffer.len(), self.cursor_pos_,
+                   self._handle, buffer.data(), buffer.len(), self._cursor_pos,
                    result, os::posix::errno_str());
     }
-    debug::panic("read({}, {}, {}) returned {}!\nerrno: {}", self.handle_,
+    debug::panic("read({}, {}, {}) returned {}!\nerrno: {}", self._handle,
                  buffer.data(), buffer.len(), result, os::posix::errno_str());
   }
-  self.cursor_pos_ += buffer.len();
+  self._cursor_pos += buffer.len();
   return static_cast<usize>(result);
 }
 
 // NOLINTEND(readability-make-member-function-const)
 
 usize File::size(this File const& self) noexcept {
-  if (self.size_ == meta::Limits<usize>::MAX) {
+  if (self._size == meta::Limits<usize>::MAX) {
     struct stat statbuf = {};
-    os::posix::try_unix(fstat(self.handle_, &statbuf));
-    self.size_ = static_cast<usize>(statbuf.st_size);
+    os::posix::try_unix(fstat(self._handle, &statbuf));
+    self._size = static_cast<usize>(statbuf.st_size);
   }
-  return self.size_;
+  return self._size;
 }
 
 bool File::is_tty(this File const& self) noexcept {
-  if (self.is_tty_ == IsTtyFlag::NotComputed) {
-    self.is_tty_ = static_cast<IsTtyFlag>(isatty(self.handle_));
+  if (self._is_tty == IsTtyFlag::NotComputed) {
+    self._is_tty = static_cast<IsTtyFlag>(isatty(self._handle));
   }
-  return static_cast<bool>(self.is_tty_);
+  return static_cast<bool>(self._is_tty);
 }
 
 [[nodiscard]] containers::Error<OpenError> File::access(char const* path,

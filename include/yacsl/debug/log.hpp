@@ -35,14 +35,14 @@ public:
   static constexpr Level DEFAULT_LOG_LEVEL = Level::Info;
 
   Logger(fs::File&& output, fs::File&& error, Level lvl) noexcept
-      : output_(memory::move(output)), error_(memory::move(error)),
-        level_(lvl) {}
+      : _output(memory::move(output)), _error(memory::move(error)),
+        _level(lvl) {}
   explicit Logger(Level lvl) noexcept
-      : output_(fs::File::open_stdout()), error_(fs::File::open_stderr()),
-        level_(lvl) {}
+      : _output(fs::File::open_stdout()), _error(fs::File::open_stderr()),
+        _level(lvl) {}
 
   Logger(fs::File&& output, fs::File&& error) noexcept
-      : output_(memory::move(output)), error_(memory::move(error)) {
+      : _output(memory::move(output)), _error(memory::move(error)) {
     char const* env_lvl = getenv("YACSL_LOG_LEVEL");
     if (env_lvl == nullptr) {
       return;
@@ -55,7 +55,7 @@ public:
     };
     for (auto const idx : level_names.indices()) {
       if (name == level_names[idx]) {
-        level_ = static_cast<Level>(idx);
+        _level = static_cast<Level>(idx);
         break;
       }
     }
@@ -63,7 +63,7 @@ public:
 
   Logger() : Logger(fs::File::open_stdout(), fs::File::open_stderr()) {}
 
-  ~Logger() noexcept { work_.store(Work::Stop, threads::MemoryOrder::Release); }
+  ~Logger() noexcept { _work.store(Work::Stop, threads::MemoryOrder::Release); }
 
   Logger(Logger const&)            = delete;
   Logger(Logger&&)                 = delete;
@@ -73,13 +73,13 @@ public:
   [[nodiscard]] static Logger& get_default_instance() noexcept YACSL_API;
 
   [[nodiscard]] Level level(this Logger const& self) noexcept {
-    return self.level_;
+    return self._level;
   }
 
   void flush(this Logger& self) noexcept {
-    self.work_.store(Work::Flush, threads::MemoryOrder::Release);
-    self.ring_.push({.formatted = "", .level = Level::None});
-    while (self.work_.load(threads::MemoryOrder::Acquire) == Work::Flush) {
+    self._work.store(Work::Flush, threads::MemoryOrder::Release);
+    self._ring.push({.formatted = "", .level = Level::None});
+    while (self._work.load(threads::MemoryOrder::Acquire) == Work::Flush) {
       sched_yield();
     }
   }
@@ -132,16 +132,16 @@ public:
 
   void log(this Logger& self, Level lvl,
            containers::String const& formatted) noexcept {
-    if (lvl < self.level_) {
+    if (lvl < self._level) {
       return;
     }
-    self.ring_.emplace(formatted, lvl);
+    self._ring.emplace(formatted, lvl);
   }
 
   template <typename... Args>
   void log(this Logger& self, Level lvl, fmt::FormatString<Args...> const& fmt,
            Args&&... args) {
-    if (lvl < self.level_) {
+    if (lvl < self._level) {
       return;
     }
     self.log(lvl, fmt::format(fmt, memory::forward<Args>(args)...));
@@ -170,40 +170,40 @@ private:
 
     if (msg.level >= Level::Error) {
       if (msg.level == Level::None) {
-        self.error_.write(msg.formatted.bytes());
+        self._error.write(msg.formatted.bytes());
       } else {
         containers::String buf;
         ranges::StringView lvl_str =
-            self.error_.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
+            self._error.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
                                  : prefixes[static_cast<u8>(msg.level)];
         char* data = buf.grow(lvl_str.len() + msg.formatted.len() + 1);
         memory::copy(lvl_str.slice(), data);
         memory::copy(msg.formatted.slice(), data + lvl_str.len());
         data[lvl_str.len() + msg.formatted.len()] = '\n';
-        self.error_.write(buf.bytes());
+        self._error.write(buf.bytes());
       }
     } else {
       containers::String buf;
       ranges::StringView lvl_str =
-          self.output_.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
+          self._output.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
                                 : prefixes[static_cast<u8>(msg.level)];
       char* data = buf.grow(lvl_str.len() + msg.formatted.len() + 1);
       memory::copy(lvl_str.slice(), data);
       memory::copy(msg.formatted.slice(), data + lvl_str.len());
       data[lvl_str.len() + msg.formatted.len()] = '\n';
-      self.output_.write(buf.bytes());
+      self._output.write(buf.bytes());
     }
   }
 
   static void* work(void* pvoid) noexcept {
     Logger& self = *static_cast<Logger*>(pvoid);
     for (;;) {
-      Work work = self.work_.load(threads::MemoryOrder::Acquire);
+      Work work = self._work.load(threads::MemoryOrder::Acquire);
       if (work == Work::Spin) {
-        self.write_message(self.ring_.pop());
+        self.write_message(self._ring.pop());
       } else {
-        for (containers::Option<Message> option = self.ring_.try_pop();
-             option.is_value(); option          = self.ring_.try_pop()) {
+        for (containers::Option<Message> option = self._ring.try_pop();
+             option.is_value(); option          = self._ring.try_pop()) {
           self.write_message(option.value_unchecked());
         }
 
@@ -211,25 +211,25 @@ private:
           break;
         }
 
-        self.work_.store(Work::Spin, threads::MemoryOrder::Release);
+        self._work.store(Work::Spin, threads::MemoryOrder::Release);
       }
     }
     return nullptr;
   }
 
 private:
-  threads::MPSCRingBuffer<Message, 64> ring_;
-  fs::File                             output_;
-  fs::File                             error_;
+  threads::MPSCRingBuffer<Message, 64> _ring;
+  fs::File                             _output;
+  fs::File                             _error;
 
   enum class Work : u8 {
     Spin  = 0,
     Flush = 1,
     Stop  = 2,
   };
-  threads::Thread       worker_ = {work, static_cast<void*>(this)};
-  threads::Atomic<Work> work_   = Work::Spin;
-  Level                 level_  = DEFAULT_LOG_LEVEL;
+  threads::Thread       _worker = {work, static_cast<void*>(this)};
+  threads::Atomic<Work> _work   = Work::Spin;
+  Level                 _level  = DEFAULT_LOG_LEVEL;
 };
 
 inline void flush_logger() noexcept { Logger::get_default_instance().flush(); }

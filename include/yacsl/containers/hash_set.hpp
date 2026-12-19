@@ -22,7 +22,7 @@ template <typename T, usize N = 0,
 class HashSet {
 public:
   constexpr explicit HashSet(SizeT capacity, A const& allocator = A()) noexcept
-      : nodes_(capacity, utils::NIL, allocator) {}
+      : _nodes(capacity, utils::NIL, allocator) {}
 
   template <meta::MaybeCVRef<T> TF, typename... Args>
   constexpr Result<T&, T&> try_insert(this HashSet& self, TF&& key,
@@ -33,14 +33,14 @@ public:
           existing.value_unchecked().template get_unchecked<T>());
     }
 
-    ++self.pair_count_;
-    if (self.pair_count_ >= self.nodes_.len() * 2 / 3) {
-      self.rehash(self.pair_count_ * 2);
+    ++self._pair_count;
+    if (self._pair_count >= self._nodes.len() * 2 / 3) {
+      self.rehash(self._pair_count * 2);
     }
-    auto start_index = static_cast<SizeT>(self.hash_(key)) % self.nodes_.len();
+    auto start_index = static_cast<SizeT>(self._hash(key)) % self._nodes.len();
 
-    for (auto i = start_index; i < start_index + self.nodes_.len(); ++i) {
-      Node& node = self.nodes_[i % self.nodes_.len()];
+    for (auto i = start_index; i < start_index + self._nodes.len(); ++i) {
+      Node& node = self._nodes[i % self._nodes.len()];
       if (!node.template is_a<T>()) {
         T& pair = node.template emplace<T>(memory::forward<TF>(key),
                                            memory::forward<Args>(args)...);
@@ -69,26 +69,26 @@ public:
       return false;
     }
     node.value_unchecked() = Tombstone{};
-    --self.pair_count_;
+    --self._pair_count;
     return true;
   }
   constexpr void remove(this HashSet& self, T const& key) noexcept {
-    --self.pair_count_;
+    --self._pair_count;
     self.get_node(key).value() = Tombstone{};
   }
   constexpr void remove_unchecked(this HashSet& self, T const& key) noexcept {
-    --self.pair_count_;
+    --self._pair_count;
     self.get_node(key).value_unchecked() = Tombstone{};
   }
 
   constexpr SizeT capacity(this HashSet const& self) noexcept {
-    return self.nodes_.len();
+    return self._nodes.len();
   }
 
   constexpr void rehash(this HashSet& self, SizeT new_size) {
-    auto nodes       = memory::move(self.nodes_);
-    self.nodes_      = Nodes(new_size, utils::NIL);
-    self.pair_count_ = 0;
+    auto nodes       = memory::move(self._nodes);
+    self._nodes      = Nodes(new_size, utils::NIL);
+    self._pair_count = 0;
     for (Node& node : nodes) {
       if (node.template is_a<T>()) {
         T& node_key = node.template get_unchecked<T>();
@@ -121,16 +121,16 @@ public:
   }
 
   template <typename Self> constexpr auto begin(this Self&& self) noexcept {
-    for (auto& node : self.nodes_) {
+    for (auto& node : self._nodes) {
       if (node.template is_a<T>()) {
         return Iterator<Self&&>(memory::forward<Self>(self), &node);
       }
     }
-    return Iterator<Self&&>(memory::forward<Self>(self), self.nodes_.end());
+    return Iterator<Self&&>(memory::forward<Self>(self), self._nodes.end());
   }
 
   template <typename Self> constexpr auto end(this Self&& self) noexcept {
-    return Iterator<Self&&>(memory::forward<Self>(self), self.nodes_.end());
+    return Iterator<Self&&>(memory::forward<Self>(self), self._nodes.end());
   }
 
 private:
@@ -142,10 +142,10 @@ private:
   constexpr Option<meta::CopyCVRef<Self, Node>>
   // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
   get_node(this Self&& self, T const& key) noexcept {
-    auto start_index = static_cast<SizeT>(self.hash_(key)) % self.nodes_.len();
-    for (auto i = start_index; i < start_index + self.nodes_.len(); ++i) {
-      auto   index = i % self.nodes_.len();
-      auto&& node  = self.nodes_[index];
+    auto start_index = static_cast<SizeT>(self._hash(key)) % self._nodes.len();
+    for (auto i = start_index; i < start_index + self._nodes.len(); ++i) {
+      auto   index = i % self._nodes.len();
+      auto&& node  = self._nodes[index];
       if (node.template is_a<T>()) {
         auto&& node_key = node.template get_unchecked<T>();
         if (node_key == key) {
@@ -162,31 +162,31 @@ public:
   template <typename Map> class Iterator {
   public:
     constexpr explicit Iterator(Map map, Node* ptr) noexcept
-        : ptr_(ptr), end_(map.nodes_.end()) {}
+        : _ptr(ptr), _end(map._nodes.end()) {}
 
     constexpr bool operator==(this Iterator, Iterator) noexcept = default;
 
     constexpr meta::CopyCVRef<Map, T> operator*(this Iterator self) noexcept {
-      return self.ptr_->template get_unchecked<T>();
+      return self._ptr->template get_unchecked<T>();
     }
 
     template <typename Self> Self&& operator++(this Self&& self) noexcept {
-      ++self.ptr_;
-      while (self.ptr_ != self.end_ && !self.ptr_->template is_a<T>()) {
-        ++self.ptr_;
+      ++self._ptr;
+      while (self._ptr != self._end && !self._ptr->template is_a<T>()) {
+        ++self._ptr;
       }
       return memory::forward<Self>(self);
     }
 
   private:
-    meta::CopyCV<Map, Node>* ptr_;
-    meta::CopyCV<Map, Node>* end_;
+    meta::CopyCV<Map, Node>* _ptr;
+    meta::CopyCV<Map, Node>* _end;
   };
 
 private:
-  Nodes                     nodes_;
-  SizeT                     pair_count_ = 0;
-  YACSL_NO_UNIQUE_ADDRESS H hash_;
+  Nodes                     _nodes;
+  SizeT                     _pair_count = 0;
+  YACSL_NO_UNIQUE_ADDRESS H _hash;
 };
 
 } // namespace yacsl::containers

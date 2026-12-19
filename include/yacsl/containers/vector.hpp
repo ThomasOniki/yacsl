@@ -29,7 +29,7 @@ class Vector {
 public:
   constexpr Vector() noexcept = default;
   constexpr explicit Vector(A const& allocator) noexcept
-      : allocator_(allocator) {}
+      : _allocator(allocator) {}
 
   constexpr Vector(ranges::InitializerList<T> init, A const& allocator = A())
       : Vector(ranges::Slice<T const, SizeT>(init), allocator) {}
@@ -42,7 +42,7 @@ public:
   constexpr explicit Vector(SizeT len, T const& value,
                             A const& allocator = A());
 
-  constexpr Vector(Vector const& other) : Vector(other, other.allocator_) {}
+  constexpr Vector(Vector const& other) : Vector(other, other._allocator) {}
   constexpr Vector(Vector&& other) noexcept;
   constexpr Vector(Vector const& other, meta::TypeIdentity<A> const& allocator);
 
@@ -65,20 +65,20 @@ public:
       { T(*range.begin()) };
     })
   constexpr ranges::Slice<T> push_range(this Vector& self, R const& range) {
-    SizeT const old_len = self.len_;
+    SizeT const old_len = self._len;
     if constexpr (requires(R with_size) {
                     { static_cast<SizeT>(with_size.len()) };
                   }) {
-      self.reserve(self.len_ + static_cast<SizeT>(range.len()));
+      self.reserve(self._len + static_cast<SizeT>(range.len()));
     } else if constexpr (requires(R with_size) {
                            { static_cast<SizeT>(with_size.size()) };
                          }) {
-      self.reserve(self.len_ + static_cast<SizeT>(range.size()));
+      self.reserve(self._len + static_cast<SizeT>(range.size()));
     }
     for (auto&& value : range) {
       self.push(value);
     }
-    return {self.data_ + old_len, self.end()};
+    return {self._data + old_len, self.end()};
   }
 
   constexpr ranges::Slice<T> push_range(this Vector&               self,
@@ -91,45 +91,45 @@ public:
   }
 
   constexpr void pop(this Vector& self, SizeT count) noexcept {
-    SizeT end = self.len_ - count;
-    while (self.len_ > end) {
-      self.data_[--self.len_].~T();
+    SizeT end = self._len - count;
+    while (self._len > end) {
+      self._data[--self._len].~T();
     }
   }
 
   constexpr T pop(this Vector& self) noexcept {
-    T popped = memory::move(self.data_[--self.len_]);
-    self.data_[self.len_].~T();
+    T popped = memory::move(self._data[--self._len]);
+    self._data[self._len].~T();
     return popped;
   }
 
-  constexpr void clear(this Vector& self) noexcept { self.pop(self.len_); }
+  constexpr void clear(this Vector& self) noexcept { self.pop(self._len); }
 
   constexpr void reserve(this Vector& self, SizeT capacity);
   constexpr void resize(this Vector& self, SizeT count);
 
   constexpr void shrink_to_fit(this Vector& self) {
-    self.definitely_reserve(self.len_);
+    self.definitely_reserve(self._len);
   }
 
   [[nodiscard]] constexpr SizeT len(this Vector const& self) noexcept {
-    return self.len_;
+    return self._len;
   }
   [[nodiscard]] constexpr SizeT capacity(this Vector const& self) noexcept {
-    return self.capacity_;
+    return self._capacity;
   }
 
   template <typename Self>
   [[nodiscard]] constexpr meta::CopyCV<Self, T>*
   data(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).data_;
+    return memory::forward<Self>(self)._data;
   }
 
   template <typename Self>
   [[nodiscard]] constexpr auto&&
   operator[](this Self&& self YACSL_LIFETIMEBOUND, SizeT index) noexcept {
     return memory::forward<meta::CopyCVRef<Self&&, T>>(
-        memory::forward<Self>(self).data_[static_cast<usize>(index)]);
+        memory::forward<Self>(self)._data[static_cast<usize>(index)]);
   }
 
   template <typename Self>
@@ -137,8 +137,8 @@ public:
   slice(this Self&& self YACSL_LIFETIMEBOUND) noexcept
       -> ranges::Slice<meta::CopyCV<Self, T>, SizeT> {
     return {
-        memory::forward<Self>(self).data_,
-        memory::forward<Self>(self).len_,
+        memory::forward<Self>(self)._data,
+        memory::forward<Self>(self)._len,
     };
   }
   template <typename Self>
@@ -146,8 +146,8 @@ public:
   reversed_slice(this Self&& self YACSL_LIFETIMEBOUND) noexcept
       -> ranges::ReversedSlice<meta::CopyCV<Self, T>, SizeT> {
     return {
-        memory::forward<Self>(self).data_,
-        memory::forward<Self>(self).len_,
+        memory::forward<Self>(self)._data,
+        memory::forward<Self>(self)._len,
     };
   }
   template <typename Self>
@@ -158,7 +158,7 @@ public:
 
   [[nodiscard]] constexpr ranges::IntegerRange<SizeT>
   indices(this Vector const& self) noexcept {
-    return {0, self.len_};
+    return {0, self._len};
   }
 
   template <typename Self>
@@ -169,32 +169,32 @@ public:
   template <typename Self>
   [[nodiscard]] constexpr auto&&
   last(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self)[self.len_ - 1];
+    return memory::forward<Self>(self)[self._len - 1];
   }
 
   template <typename Self>
   [[nodiscard]] constexpr auto
   begin(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).data_;
+    return memory::forward<Self>(self)._data;
   }
   template <typename Self>
   [[nodiscard]] constexpr auto
   end(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<Self>(self).data_ + memory::forward<Self>(self).len_;
+    return memory::forward<Self>(self)._data + memory::forward<Self>(self)._len;
   }
 
   template <meta::RangeOf<T> R>
   constexpr bool operator==(this Vector const& self, R const& range) {
     SizeT index = 0;
     for (auto const& value : range) {
-      if (value != self.data_[index]) {
+      if (value != self._data[index]) {
         return false;
       }
-      if (++index > self.len_) {
+      if (++index > self._len) {
         return false;
       }
     }
-    return index == self.len_;
+    return index == self._len;
   }
 
 private:
@@ -208,18 +208,18 @@ private:
   void definitely_reserve(this Vector& self, SizeT capacity);
 
 private:
-  YACSL_NO_UNIQUE_ADDRESS StackArrayStorage<T, N, SizeT> fixed_buffer_ = {};
-  YACSL_NO_UNIQUE_ADDRESS A                              allocator_;
+  YACSL_NO_UNIQUE_ADDRESS StackArrayStorage<T, N, SizeT> _fixed_buffer = {};
+  YACSL_NO_UNIQUE_ADDRESS A                              _allocator;
 
-  T*    data_     = fixed_buffer_.data();
-  SizeT len_      = 0;
-  SizeT capacity_ = fixed_buffer_.len();
+  T*    _data     = _fixed_buffer.data();
+  SizeT _len      = 0;
+  SizeT _capacity = _fixed_buffer.len();
 };
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 template <meta::RangeOf<T const> Range>
 constexpr Vector<T, N, A, SizeT>::Vector(Range const& range, A const& allocator)
-    : allocator_(allocator) {
+    : _allocator(allocator) {
   constexpr bool has_len = requires(Range with_size) {
     { static_cast<SizeT>(with_size.len()) };
   };
@@ -228,11 +228,11 @@ constexpr Vector<T, N, A, SizeT>::Vector(Range const& range, A const& allocator)
   };
   if constexpr (has_size || has_len) {
     if constexpr (has_len) {
-      len_ = static_cast<SizeT>(range.len());
+      _len = static_cast<SizeT>(range.len());
     } else {
-      len_ = static_cast<SizeT>(range.size());
+      _len = static_cast<SizeT>(range.size());
     }
-    maybe_alloc(len_);
+    maybe_alloc(_len);
     if constexpr (requires(Range with_ptr) {
                     { with_ptr.data() } -> meta::OneOf<T*, T const*>;
                   }) {
@@ -244,13 +244,13 @@ constexpr Vector<T, N, A, SizeT>::Vector(Range const& range, A const& allocator)
     } else if constexpr (requires(Range indexable) {
                            { indexable[0] } -> meta::ConvertibleTo<T>;
                          }) {
-      for (SizeT i = 0; i < len_; ++i) {
-        memory::construct_at(data_ + i, range[i]);
+      for (SizeT i = 0; i < _len; ++i) {
+        memory::construct_at(_data + i, range[i]);
       }
     } else {
       auto iter = range.begin();
-      for (SizeT i = 0; i < len_; ++iter, ++i) {
-        memory::construct_at(data_ + i, *iter);
+      for (SizeT i = 0; i < _len; ++iter, ++i) {
+        memory::construct_at(_data + i, *iter);
       }
     }
   } else {
@@ -262,66 +262,66 @@ constexpr Vector<T, N, A, SizeT>::Vector(Range const& range, A const& allocator)
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 constexpr Vector<T, N, A, SizeT>::Vector(SizeT len, A const& allocator)
-    : allocator_(allocator), len_(len) {
-  maybe_alloc(len_);
+    : _allocator(allocator), _len(len) {
+  maybe_alloc(_len);
   for (SizeT i = 0; i < len; ++i) {
-    memory::construct_at(data_ + i);
+    memory::construct_at(_data + i);
   }
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 constexpr Vector<T, N, A, SizeT>::Vector(SizeT len, T const& value,
                                          A const& allocator)
-    : allocator_(allocator), len_(len) {
-  maybe_alloc(len_);
+    : _allocator(allocator), _len(len) {
+  maybe_alloc(_len);
   for (SizeT i = 0; i < len; ++i) {
-    memory::construct_at(data_ + i, value);
+    memory::construct_at(_data + i, value);
   }
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 constexpr Vector<T, N, A, SizeT>::Vector(Vector const&                other,
                                          meta::TypeIdentity<A> const& allocator)
-    : allocator_(allocator), len_(other.len_) {
-  maybe_alloc(len_);
-  copy(other.data_);
+    : _allocator(allocator), _len(other._len) {
+  maybe_alloc(_len);
+  copy(other._data);
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 constexpr Vector<T, N, A, SizeT>::Vector(Vector&& other) noexcept
-    : allocator_(memory::move(other.allocator_)), len_(other.len_),
-      capacity_(other.capacity_) {
+    : _allocator(memory::move(other._allocator)), _len(other._len),
+      _capacity(other._capacity) {
   if constexpr (N > 0) {
-    if (other.data_ == other.fixed_buffer_.data()) {
-      move(other.data_);
+    if (other._data == other._fixed_buffer.data()) {
+      move(other._data);
       other.clear();
-      other.data_     = nullptr;
-      other.capacity_ = 0;
+      other._data     = nullptr;
+      other._capacity = 0;
       return;
     }
   }
-  data_       = other.data_;
-  other.data_ = nullptr;
-  other.len_ = other.capacity_ = 0;
+  _data       = other._data;
+  other._data = nullptr;
+  other._len = other._capacity = 0;
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 constexpr Vector<T, N, A, SizeT>::Vector(
     // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved)
     Vector&& other, meta::TypeIdentity<A> const& allocator) noexcept
-    : allocator_(allocator), len_(other.len_), capacity_(other.capacity_) {
+    : _allocator(allocator), _len(other._len), _capacity(other._capacity) {
   if constexpr (N > 0) {
-    if (other.data_ == other.fixed_buffer_.data()) {
-      move(other.data_);
+    if (other._data == other._fixed_buffer.data()) {
+      move(other._data);
       other.clear();
-      other.data_     = nullptr;
-      other.capacity_ = 0;
+      other._data     = nullptr;
+      other._capacity = 0;
       return;
     }
   }
-  data_       = other.data_;
-  other.data_ = nullptr;
-  other.len_ = other.capacity_ = 0;
+  _data       = other._data;
+  other._data = nullptr;
+  other._len = other._capacity = 0;
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
@@ -331,17 +331,17 @@ Vector<T, N, A, SizeT>::operator=(this Vector& self YACSL_LIFETIMEBOUND,
   if (&other == &self) [[unlikely]] {
     return self;
   }
-  if (self.allocator_ == other.allocator_) {
+  if (self._allocator == other._allocator) {
     self.clear();
-    self.allocator_ = other.allocator_;
-    self.reserve(other.len_);
+    self._allocator = other._allocator;
+    self.reserve(other._len);
   } else {
     self.free();
-    self.allocator_ = other.allocator_;
-    self.maybe_alloc(other.len_);
+    self._allocator = other._allocator;
+    self.maybe_alloc(other._len);
   }
-  self.len_ = other.len_;
-  self.copy(other.data_);
+  self._len = other._len;
+  self.copy(other._data);
 
   return self;
 }
@@ -350,69 +350,69 @@ template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 constexpr Vector<T, N, A, SizeT>&
 Vector<T, N, A, SizeT>::operator=(this Vector& self YACSL_LIFETIMEBOUND,
                                   Vector&&          other) noexcept {
-  if (self.allocator_ != other.allocator_) {
+  if (self._allocator != other._allocator) {
     self.free();
-    self.allocator_ = memory::move(other.allocator_);
-    self.len_       = other.len_;
-    self.maybe_alloc(self.len_);
-    self.move(other.data_);
+    self._allocator = memory::move(other._allocator);
+    self._len       = other._len;
+    self.maybe_alloc(self._len);
+    self.move(other._data);
     other.clear();
-    if (N == 0 || other.data_ != other.fixed_buffer_.data()) {
-      self.allocator_.deallocate({
-          .data   = reinterpret_cast<u8*>(other.data_),
-          .layout = {.size = other.capacity_ * sizeof(T), .align = alignof(T)},
+    if (N == 0 || other._data != other._fixed_buffer.data()) {
+      self._allocator.deallocate({
+          .data   = reinterpret_cast<u8*>(other._data),
+          .layout = {.size = other._capacity * sizeof(T), .align = alignof(T)},
       });
     }
-  } else if (N > 0 && other.data_ == other.fixed_buffer_.data()) {
-    // If other can use fixed_buffer_, than so can self so there is no need
-    // for reserve(other.len_)
+  } else if (N > 0 && other._data == other._fixed_buffer.data()) {
+    // If other can use _fixed_buffer, than so can self so there is no need
+    // for reserve(other._len)
     self.clear();
-    self.allocator_ = memory::move(other.allocator_);
-    self.len_       = other.len_;
-    self.move(other.data_);
+    self._allocator = memory::move(other._allocator);
+    self._len       = other._len;
+    self.move(other._data);
     other.clear();
   } else {
     self.free();
-    self.allocator_ = memory::move(other.allocator_);
-    self.data_      = other.data_;
-    self.len_       = other.len_;
-    self.capacity_  = other.capacity_;
+    self._allocator = memory::move(other._allocator);
+    self._data      = other._data;
+    self._len       = other._len;
+    self._capacity  = other._capacity;
   }
-  other.len_ = other.capacity_ = 0;
-  other.data_                  = nullptr;
+  other._len = other._capacity = 0;
+  other._data                  = nullptr;
   return self;
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 template <typename... Args>
 constexpr T& Vector<T, N, A, SizeT>::push(this Vector& self, Args&&... args) {
-  if (self.len_ == self.capacity_) [[unlikely]] {
-    self.definitely_reserve(static_cast<SizeT>(self.capacity_ * 2 + 1));
+  if (self._len == self._capacity) [[unlikely]] {
+    self.definitely_reserve(static_cast<SizeT>(self._capacity * 2 + 1));
   }
-  return *memory::construct_at(self.data_ + self.len_++,
+  return *memory::construct_at(self._data + self._len++,
                                memory::forward<Args>(args)...);
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 constexpr void Vector<T, N, A, SizeT>::reserve(this Vector& self,
                                                SizeT        capacity) {
-  if (capacity > self.capacity_) {
+  if (capacity > self._capacity) {
     self.definitely_reserve(capacity);
   }
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 constexpr void Vector<T, N, A, SizeT>::resize(this Vector& self, SizeT count) {
-  if (self.len_ >= count) {
+  if (self._len >= count) {
     if constexpr (meta::TriviallyDestructible<T>) {
-      self.len_ = count;
+      self._len = count;
     } else {
-      self.pop(count - self.len_);
+      self.pop(count - self._len);
     }
   } else {
     self.reserve(count);
-    for (; self.len_ < count; ++self.len_) {
-      memory::construct_at(self.data_ + self.len_);
+    for (; self._len < count; ++self._len) {
+      memory::construct_at(self._data + self._len);
     }
   }
 }
@@ -420,10 +420,10 @@ constexpr void Vector<T, N, A, SizeT>::resize(this Vector& self, SizeT count) {
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 void Vector<T, N, A, SizeT>::maybe_alloc(this Vector& self, SizeT count) {
   if (N == 0 || count > static_cast<SizeT>(N)) {
-    self.capacity_ = count;
-    self.data_ = static_cast<T*>(self.allocator_
+    self._capacity = count;
+    self._data = static_cast<T*>(self._allocator
                                      .allocate({.size = static_cast<A::SizeT>(
-                                                    self.capacity_ * sizeof(T)),
+                                                    self._capacity * sizeof(T)),
                                                 .align = alignof(T)})
                                      .data);
   }
@@ -432,74 +432,74 @@ void Vector<T, N, A, SizeT>::maybe_alloc(this Vector& self, SizeT count) {
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 void Vector<T, N, A, SizeT>::free(this Vector& self) {
   self.clear();
-  if (N == 0 || self.data_ != self.fixed_buffer_.data()) {
-    self.allocator_.deallocate({
-        .data = self.data_,
+  if (N == 0 || self._data != self._fixed_buffer.data()) {
+    self._allocator.deallocate({
+        .data = self._data,
         .layout =
             {
-                .size  = static_cast<A::SizeT>(self.capacity_) * sizeof(T),
+                .size  = static_cast<A::SizeT>(self._capacity) * sizeof(T),
                 .align = alignof(T),
             },
     });
   }
-  self.data_     = self.fixed_buffer_.data();
-  self.capacity_ = self.fixed_buffer_.len();
+  self._data     = self._fixed_buffer.data();
+  self._capacity = self._fixed_buffer.len();
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 void Vector<T, N, A, SizeT>::definitely_reserve(this Vector& self,
                                                 SizeT        capacity) {
-  T* old_data = self.data_;
-  self.data_  = reinterpret_cast<T*>(
-      self.allocator_
+  T* old_data = self._data;
+  self._data  = reinterpret_cast<T*>(
+      self._allocator
           .allocate({.size  = static_cast<A::SizeT>(capacity) * sizeof(T),
                      .align = alignof(T)})
           .data);
   self.move(old_data);
 
-  for (SizeT i = 0; i < self.len_; ++i) {
+  for (SizeT i = 0; i < self._len; ++i) {
     old_data[i].~T();
   }
 
   if constexpr (N > 0) {
-    if (old_data != self.fixed_buffer_.data()) {
-      self.allocator_.deallocate({
+    if (old_data != self._fixed_buffer.data()) {
+      self._allocator.deallocate({
           .data   = old_data,
-          .layout = {.size  = static_cast<A::SizeT>(self.capacity_) * sizeof(T),
+          .layout = {.size  = static_cast<A::SizeT>(self._capacity) * sizeof(T),
                      .align = alignof(T)},
       });
     }
   } else {
-    self.allocator_.deallocate({
+    self._allocator.deallocate({
         .data = old_data,
         .layout =
             {
-                .size  = static_cast<A::SizeT>(self.capacity_) * sizeof(T),
+                .size  = static_cast<A::SizeT>(self._capacity) * sizeof(T),
                 .align = alignof(T),
             },
     });
   }
-  self.capacity_ = capacity;
+  self._capacity = capacity;
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 template <typename Copied>
 void Vector<T, N, A, SizeT>::copy(this Vector& self, Copied const* data) {
-  for (SizeT i = 0; i < self.len_; ++i) {
-    memory::construct_at(self.data_ + i, data[i]);
+  for (SizeT i = 0; i < self._len; ++i) {
+    memory::construct_at(self._data + i, data[i]);
   }
 }
 
 template <typename T, usize N, memory::AllocatorType A, meta::Integral SizeT>
 void Vector<T, N, A, SizeT>::move(this Vector& self, T* data) {
   if constexpr (meta::TriviallyCopyable<T>) {
-    if (self.len_ > 0) {
-      memory::copy(ranges::Slice{data, static_cast<usize>(self.len_)},
-                   self.data_);
+    if (self._len > 0) {
+      memory::copy(ranges::Slice{data, static_cast<usize>(self._len)},
+                   self._data);
     }
   } else {
-    for (SizeT i = 0; i < self.len_; ++i) {
-      memory::construct_at(self.data_ + i, memory::move(data[i]));
+    for (SizeT i = 0; i < self._len; ++i) {
+      memory::construct_at(self._data + i, memory::move(data[i]));
     }
   }
 }
