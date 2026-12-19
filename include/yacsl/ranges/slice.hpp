@@ -209,6 +209,14 @@ public:
     return false;
   }
 
+  constexpr T remove_first(this Slice& self) noexcept {
+    self.len_ -= 1;
+    return *self.data_++;
+  }
+  constexpr T remove_last(this Slice& self) noexcept {
+    return self.data_[--self.len_];
+  }
+
 private:
   template <typename Ref> class ReverseIterator {
   public:

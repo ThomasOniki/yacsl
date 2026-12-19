@@ -149,6 +149,14 @@ public:
     return false;
   }
 
+  constexpr T remove_first(this GenericStringView& self) noexcept {
+    self.len_ -= 1;
+    return *self.data_++;
+  }
+  constexpr T remove_last(this GenericStringView& self) noexcept {
+    return self.data_[--self.len_];
+  }
+
 private:
   T const* data_ = nullptr;
   SizeT    len_  = 0;
