@@ -1,5 +1,7 @@
+#include "yacsl/compiler/pragmas.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/log.hpp"
+#include "yacsl/debug/panic.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/image/image.hpp"
 #include "yacsl/math/vector.hpp"
@@ -9,85 +11,93 @@
 
 namespace yacsl::image {
 
-using Color = math::Vec4<u8>;
 using debug::log_error;
 using memory::bytes_of;
 
 namespace {
 struct State {
-  ranges::Slice<u8 const>           encoded;
-  Decoded                           decoded;
-  Format                            format       = Format::RGBA_U8;
-  ColorSpaceConversion              color_spaces = {};
-  Color                             prev_color   = {};
-  containers::StackArray<Color, 64> color_arr    = {};
+  ranges::Slice<u8 const> encoded;
+  Decoded                 decoded;
+  Format                  format       = Format::RGBA_U8;
+  ColorSpaceConversion    color_spaces = {};
+  Color<Format::RGBA_U8>  prev_color   = {.r = 0, .g = 0, .b = 0, .a = 255};
+  containers::StackArray<Color<Format::RGBA_U8>, 64> color_arr = {};
 };
 } // namespace
 
 static void decode_chunk(State* state) noexcept {
-  Color color       = state->prev_color;
-  u8    byte0       = state->encoded[0];
-  u32   pixel_count = 1;
-  state->encoded.remove_prefix(1);
+  Color<Format::RGBA_U8> color       = state->prev_color;
+  u8                     byte0       = state->encoded.remove_first();
+  u32                    pixel_count = 1;
   if (byte0 == 0B1111'1110 || byte0 == 0B1111'1111) {
-    color[0] = state->encoded[0];
-    color[1] = state->encoded[1];
-    color[2] = state->encoded[2];
-    state->encoded.remove_prefix(3);
+    color.r = state->encoded.remove_first();
+    color.g = state->encoded.remove_first();
+    color.b = state->encoded.remove_first();
     if (byte0 == 0B1111'1111) {
-      color[3] = state->encoded[3];
-      state->encoded.remove_prefix(1);
+      color.a = state->encoded.remove_first();
     }
   } else {
     switch (byte0 >> 6) {
     case 0B00:
-      color = state->color_arr[byte0 & 0B11'1111];
+      color = state->color_arr[byte0];
       break;
     case 0B01:
-      color[0] += (byte0 >> 4) & 0B11;
-      color[1] += (byte0 >> 2) & 0B11;
-      color[2] += (byte0 >> 0) & 0B11;
+      color.r += ((byte0 >> 4) & 0B11) - 2;
+      color.g += ((byte0 >> 2) & 0B11) - 2;
+      color.b += ((byte0 >> 0) & 0B11) - 2;
       break;
     case 0B10: {
-      u8 diff_g = byte0 & 0B11'1111;
-      u8 byte1  = state->encoded[1];
-      color[1] += diff_g;
-      color[0] += (byte1 >> 4) & 0B1111 + diff_g;
-      color[2] += (byte1 >> 0) & 0B1111 + diff_g;
-      state->encoded.remove_prefix(1);
+      i32 diff_g = (byte0 & 0B11'1111) - 32;
+      u8  byte1  = state->encoded.remove_first();
+      color.r += ((byte1 >> 4) & 0B1111) - 8 + diff_g;
+      color.g += diff_g;
+      color.b += ((byte1 >> 0) & 0B1111) - 8 + diff_g;
+      break;
     }
     case 0B11:
-      pixel_count += (u32{byte0} & 0B11'1111);
+      pixel_count = 1 + (u32{byte0} & 0B11'1111);
       break;
     default:
       break;
     }
-    state->encoded.remove_prefix(1);
   }
-  u32 index = (color[0] * 3 + color[1] * 5 + color[2] * 7 + color[3] * 11) % 64;
+
+  u32 index = (color.r * 3 + color.g * 5 + color.b * 7 + color.a * 11) % 64;
   state->color_arr[index] = color;
   state->prev_color       = color;
 
-  auto with_color_space = convert(math::Vec4<f32>(color), state->color_spaces);
+  auto with_color_space =
+      convert(convert<Format::RGBA_F32>(color), state->color_spaces);
 
-  auto rgb_u8   = convert<math::Vec3<u8>>(with_color_space);
-  auto rgba_u8  = convert<math::Vec4<u8>>(with_color_space);
-  auto rgb_f32  = convert<math::Vec3<f32>>(with_color_space);
-  auto rgba_f32 = convert<math::Vec4<f32>>(with_color_space);
+  auto rgb_u8   = convert<Format::RGB_U8>(with_color_space);
+  auto rgba_u8  = convert<Format::RGBA_U8>(with_color_space);
+  auto rgb_f32  = convert<Format::RGB_F32>(with_color_space);
+  auto rgba_f32 = convert<Format::RGBA_F32>(with_color_space);
+  auto bgr_u8   = convert<Format::BGR_U8>(with_color_space);
+  auto bgra_u8  = convert<Format::BGRA_U8>(with_color_space);
+  auto bgr_f32  = convert<Format::BGR_F32>(with_color_space);
+  auto bgra_f32 = convert<Format::BGRA_F32>(with_color_space);
 
   ranges::Slice<u8 const> color_bytes = [&] {
+    YACSL_GCC_OR_CLANG_PRAGMA(GCC diagnostic push)
+    YACSL_GCC_OR_CLANG_PRAGMA(GCC diagnostic ignored "-Wswitch-enum")
     switch (state->format) {
-    case Format::RGB_U8:
-      return bytes_of(rgb_u8);
-    case Format::RGBA_U8:
-      return bytes_of(rgba_u8);
-    case Format::RGB_F32:
-      return bytes_of(rgb_f32);
-    case Format::RGBA_F32:
-      return bytes_of(rgba_f32);
-    [[unlikely]] default:
+      // clang-format off
+    case Format::RGB_U8:   return bytes_of(rgb_u8);
+    case Format::RGBA_U8:  return bytes_of(rgba_u8);
+    case Format::RGB_F32:  return bytes_of(rgb_f32);
+    case Format::RGBA_F32: return bytes_of(rgba_f32);
+    case Format::BGR_U8:   return bytes_of(bgr_u8);
+    case Format::BGRA_U8:  return bytes_of(bgra_u8);
+    case Format::BGR_F32:  return bytes_of(bgr_f32);
+    case Format::BGRA_F32: return bytes_of(bgra_f32);
+    // clang-format on
+    default:
+      debug::unreachable("[QOI decoder] invalid format {}", state->format);
     }
+    YACSL_GCC_OR_CLANG_PRAGMA(GCC diagnostic pop)
   }();
+
   for (u32 i = 0; i < pixel_count; ++i) {
     state->decoded.data.push_range(color_bytes);
   }
@@ -125,18 +135,19 @@ static bool decode_header(State* state) noexcept {
   }
   state->decoded.data.reserve(state->decoded.size[0] * state->decoded.size[1]);
 
-  if (state->encoded[0] != 3 && state->encoded[0] != 4) {
-    log_error("[QOI decoder] Invalid channels field {}", state->encoded[0]);
+  u8 channels = state->encoded.remove_first();
+  if (channels != 3 && channels != 4) {
+    log_error("[QOI decoder] Invalid channels field {}", channels);
     return false;
   }
-  state->encoded.remove_prefix(1);
 
-  if (state->encoded[0] != 0 && state->encoded[0] != 1) {
-    log_error("[QOI decoder] Invalid color space {}", state->encoded[0]);
+  u8 color_space = state->encoded.remove_first();
+  if (color_space != 0 && color_space != 1) {
+    log_error("[QOI decoder] Invalid color space {}", color_space);
     return false;
   }
-  state->color_spaces.original = static_cast<ColorSpace>(state->encoded[0]);
-  state->encoded.remove_prefix(1);
+  state->color_spaces.original =
+      color_space == 0 ? ColorSpace::sRGB : ColorSpace::Linear;
 
   return true;
 }
@@ -152,12 +163,15 @@ decode_qoi(ranges::Slice<u8 const> encoded, Format format,
   };
 
   if (!decode_header(&state)) {
+    log_error("[QOI decoder] Invalid header");
     return DecodeError::InvalidContents;
   }
 
-  while (state.decoded.data.len() !=
+  u32 format_size = (static_cast<u32>(format) & 0B111) *
+                    ((static_cast<u32>(format) >> 3) & 0B111);
+  while (state.decoded.data.len() / format_size <
          state.decoded.size[0] * state.decoded.size[1]) {
-    if (encoded.len() < 8) {
+    if (state.encoded.len() < 8) {
       log_error("[QOI decoder] Too short");
       return DecodeError::InvalidContents;
     }
@@ -165,7 +179,15 @@ decode_qoi(ranges::Slice<u8 const> encoded, Format format,
   }
 
   containers::StackArray<u8, 8, usize> end = {0, 0, 0, 0, 0, 0, 0, 1};
-  if (encoded.len() != end.len() || encoded != end.slice()) {
+  if (state.encoded.len() != 8) {
+    log_error("[QOI decoder] {} bytes were remaining instead of the expected 8 "
+              "for the end marker. decoded.data.len(): {}",
+              state.encoded.len(), state.decoded.data.len());
+    return DecodeError::InvalidContents;
+  }
+  if (state.encoded != end.slice()) {
+    log_error("[QOI decoder] end marker {} invalid (should be {})",
+              state.encoded, end);
     return DecodeError::InvalidContents;
   }
 
