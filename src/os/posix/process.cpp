@@ -6,13 +6,12 @@
 #include "yacsl/containers/string.hpp"
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/source_location.hpp"
-#include "yacsl/fs/file.hpp"
+#include "yacsl/fs/common.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/posix/oflag.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <errno.h>
-#include <fcntl.h>
 #include <limits.h>
 #include <signal.h>
 #include <spawn.h>
@@ -67,13 +66,11 @@ void Process::Input::write(this Input&             self,
 }
 
 static void redirect_child_stdio_to_file(posix_spawn_file_actions_t* actions,
-                                         fs::OpenFlags         flags,
-                                         char const*                 path,
+                                         fs::OpenFlags flags, char const* path,
                                          int stream) noexcept {
-  int oflag =
-      posix::to_oflag(flags | fs::OpenFlags::Inheritable |
-                      (stream == STDIN_FILENO ? fs::OpenFlags::Read
-                                              : fs::OpenFlags::Write));
+  int oflag = posix::to_oflag(
+      flags | fs::OpenFlags::Inheritable |
+      (stream == STDIN_FILENO ? fs::OpenFlags::Read : fs::OpenFlags::Write));
 
   check_return(
       posix_spawn_file_actions_addopen(actions, stream, path, oflag, 0644));

@@ -2,6 +2,7 @@
 
 #include "yacsl/compiler/export.hpp"
 #include "yacsl/containers/result.hpp"
+#include "yacsl/containers/string.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace yacsl::fs {

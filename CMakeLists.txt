@@ -25,7 +25,7 @@ add_warnings(yacsl)
 
 if(YACSL_LINT)
   enable_clang_tidy(yacsl)
-  enable_iwyu(yacsl)
+  enable_iwyu(yacsl -Xiwyu --use_c_headers)
 endif()
 
 set_utf8(yacsl)

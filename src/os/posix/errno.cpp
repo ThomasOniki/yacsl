@@ -1,8 +1,6 @@
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include <errno.h>
-#include <fcntl.h>
-#include <stdio.h>
 
 namespace yacsl::os::posix {
 

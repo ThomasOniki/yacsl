@@ -13,7 +13,8 @@
 namespace yacsl::debug {
 
 StackTrace StackTrace::current() noexcept {
-  auto callback = [](_Unwind_Context* ctx, void* pvoid) -> _Unwind_Reason_Code {
+  auto callback = [](struct _Unwind_Context* ctx,
+                     void*                   pvoid) -> _Unwind_Reason_Code {
     StackTrace& self = *static_cast<StackTrace*>(pvoid);
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
     self._addresses.push(reinterpret_cast<void*>(_Unwind_GetRegionStart(ctx)));

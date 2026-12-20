@@ -10,8 +10,6 @@
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
 #include <errno.h>
-#include <fcntl.h>
-#include <stdio.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>

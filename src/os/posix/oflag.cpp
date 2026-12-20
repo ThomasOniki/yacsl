@@ -1,7 +1,7 @@
 #ifndef _WIN32
 
 #include "yacsl/os/posix/oflag.hpp"
-#include "yacsl/fs/file.hpp"
+#include "yacsl/fs/common.hpp"
 #include <fcntl.h>
 
 namespace yacsl::os::posix {

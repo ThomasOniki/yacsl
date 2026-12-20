@@ -2,8 +2,11 @@
 
 #include "yacsl/fs/common.hpp"
 #include "yacsl/containers/result.hpp"
+#include "yacsl/debug/panic.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/posix/oflag.hpp"
+#include <errno.h>
+#include <fcntl.h>
 
 namespace yacsl::fs {
 

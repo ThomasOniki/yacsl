@@ -1,6 +1,6 @@
 #pragma once
 
-#include "yacsl/fs/file.hpp"
+#include "yacsl/fs/common.hpp"
 
 namespace yacsl::os::posix {
 

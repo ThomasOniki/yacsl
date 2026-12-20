@@ -1,5 +1,6 @@
 #pragma once
 
+#include "yacsl/compiler/attributes.hpp"
 #include "yacsl/compiler/export.hpp"
 #include "yacsl/containers/error.hpp"
 #include "yacsl/containers/result.hpp"

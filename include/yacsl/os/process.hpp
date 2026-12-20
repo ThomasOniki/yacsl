@@ -7,7 +7,8 @@
 #include "yacsl/containers/string.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/assert.hpp"
-#include "yacsl/fs/file.hpp"
+#include "yacsl/fs/common.hpp"
+#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/meta/concepts.hpp"
 #include "yacsl/ranges/initializer_list.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -50,14 +51,10 @@ private:
 
     constexpr StdioInit(char const* path, fs::OpenFlags flags) noexcept
         : _type(TYPE_FILE), _file_info{.path = path, .flags = flags} {}
-    constexpr StdioInit(ranges::StringView  path,
-                        fs::OpenFlags flags) noexcept
+    constexpr StdioInit(ranges::StringView path, fs::OpenFlags flags) noexcept
         : _type(TYPE_FILE),
           _file_info{
-              .path =
-                  containers::GenericString<char, 0,
-                                            memory::MainArenaAllocator>(path)
-                      .c_str(),
+              .path  = containers::GenericString<char>(path).c_str(),
               .flags = flags,
           } {}
 
@@ -67,12 +64,12 @@ private:
     StdioType _type = StdioType::Null;
     struct FileInfo {
       alignas(16) char const* path = nullptr;
-      fs::OpenFlags flags    = fs::OpenFlags::None;
+      fs::OpenFlags flags          = fs::OpenFlags::None;
     };
     union {
-      FileInfo     _file_info;
+      FileInfo   _file_info;
       fs::Handle _other_pipe_handle;
-      utils::Nil       _dummy = utils::NIL;
+      utils::Nil _dummy = utils::NIL;
     };
 
     static constexpr auto TYPE_FILE       = StdioType{254};

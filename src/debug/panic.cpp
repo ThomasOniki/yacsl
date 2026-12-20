@@ -1,3 +1,4 @@
+#include "yacsl/debug/panic.hpp"
 #include "yacsl/containers/string.hpp"
 #include "yacsl/debug/log.hpp"
 #include <stdlib.h>

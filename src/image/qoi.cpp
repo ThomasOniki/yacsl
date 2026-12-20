@@ -1,4 +1,5 @@
 #include "yacsl/compiler/pragmas.hpp"
+#include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/debug/panic.hpp"

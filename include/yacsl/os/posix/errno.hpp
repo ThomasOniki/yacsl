@@ -2,6 +2,7 @@
 
 #include "yacsl/compiler/export.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/debug/source_location.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include <errno.h>
 
