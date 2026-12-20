@@ -10,8 +10,7 @@
 #include "yacsl/type_aliases.hpp"
 #include <assert.h>
 #include <inttypes.h>
-#include <stddef.h>
-#include <stdint.h>
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

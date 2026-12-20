@@ -6,7 +6,7 @@
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fmt/format_string.hpp"
-#include "yacsl/fs/file.hpp"
+#include "yacsl/fs/common.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/process.hpp"
 #include "yacsl/ranges/slice.hpp"
@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 #ifdef _WIN32

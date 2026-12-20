@@ -5,7 +5,6 @@
 #include "yacsl/threads/mutex.hpp"
 #include "yacsl/threads/thread.hpp"
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 static void test_atomic(uint32_t thread_count) {

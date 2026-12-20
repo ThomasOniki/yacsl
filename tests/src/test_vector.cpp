@@ -2,10 +2,11 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/math/arithmetic.hpp"
+#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/ranges/initializer_list.hpp"
+#include "yacsl/ranges/slice.hpp"
 #include "yacsl/testing/run.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -600,25 +601,25 @@ static void test_constructor_with_move_alloc() noexcept {
 }
 
 template <yacsl::usize N>
+static Vector<SMFTracker, N, TestAllocator> init_vec(yacsl::u32  len,
+                                                     char const* name) {
+  Vector<SMFTracker, N, TestAllocator> ret;
+  for (yacsl::u32 i = 0; i < len; ++i) {
+    ret[i]._name.clear();
+    ret[i]._name.printf_to("%s%u", name, i);
+  }
+  return ret;
+}
+
+template <yacsl::usize N>
 static void test_copy_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
                                  bool allocs_eq) {
   TestAllocator::ALWAYS_RETURN_EQUAL = allocs_eq;
   {
     using yacsl::containers::StackArray;
 
-    auto vec_a = Vector<SMFTracker, N, TestAllocator>(len_a);
-    auto vec_b = Vector<SMFTracker, N, TestAllocator>(len_b);
-
-    for (yacsl::u32 i = 0; i < len_a; ++i) {
-      vec_a[i]._name.clear();
-      vec_a[i]._name.printf_to("A%u", i);
-    }
-
-    for (yacsl::u32 i = 0; i < len_b; ++i) {
-      vec_b[i]._name.clear();
-      vec_b[i]._name.printf_to("B%u", i);
-    }
-
+    auto vec_a = init_vec<N>(len_a, "A");
+    auto vec_b = init_vec<N>(len_b, "B");
     clear_logs();
 
     vec_a = vec_b;
@@ -677,19 +678,8 @@ static void test_move_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
   {
     using yacsl::containers::StackArray;
 
-    auto vec_a = Vector<SMFTracker, N, TestAllocator>(len_a);
-    auto vec_b = Vector<SMFTracker, N, TestAllocator>(len_b);
-
-    for (yacsl::u32 i = 0; i < len_a; ++i) {
-      vec_a[i]._name.clear();
-      vec_a[i]._name.printf_to("A%u", i);
-    }
-
-    for (yacsl::u32 i = 0; i < len_b; ++i) {
-      vec_b[i]._name.clear();
-      vec_b[i]._name.printf_to("B%u", i);
-    }
-
+    auto vec_a = init_vec<N>(len_a, "A");
+    auto vec_b = init_vec<N>(len_b, "B");
     clear_logs();
 
     vec_a = yacsl::memory::move(vec_b);
