@@ -5,7 +5,6 @@
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/memory/raw_memory.hpp"
-#include "yacsl/memory/singleton_allocator.hpp"
 #include "yacsl/meta/concepts.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
@@ -148,9 +147,29 @@ private:
   usize _initial_capacity = 64 * utils::KiB;
 };
 
-using MainArenaAllocator    = SingletonAllocator<Arena, "main", true>;
-using ScratchArenaAllocator = SingletonAllocator<Arena, "scratch", true>;
-using PermanentArena =
-    SingletonAllocator<Arena, "permanent", true>; // NO NOT RESET
+class MainArenaAllocator {
+public:
+  thread_local static inline constinit Arena INSTANCE = Arena();
+
+  using SizeT = Arena::SizeT;
+
+  [[nodiscard]] auto allocate(this MainArenaAllocator /*self*/,
+                              RawMemory<SizeT>::Layout layout) noexcept {
+    return INSTANCE.allocate(layout);
+  }
+  void deallocate(this MainArenaAllocator /*self*/,
+                  RawMemory<SizeT> mem) noexcept {
+    INSTANCE.deallocate(mem);
+  }
+  auto reallocate_nocopy(this MainArenaAllocator /*self*/, RawMemory<SizeT> mem,
+                         SizeT new_size) {
+    return INSTANCE.reallocate_nocopy(mem, new_size);
+  }
+
+  [[nodiscard]] constexpr bool operator==(this MainArenaAllocator /*self*/,
+                                          MainArenaAllocator /*other*/) {
+    return true;
+  }
+};
 
 } // namespace yacsl::memory

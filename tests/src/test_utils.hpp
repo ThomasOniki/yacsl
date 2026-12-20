@@ -5,6 +5,7 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/memory/raw_memory.hpp"
+#include "yacsl/memory/singleton_allocator.hpp"
 #include "yacsl/testing/run.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <stdarg.h>

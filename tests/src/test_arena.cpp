@@ -26,7 +26,7 @@ static void test_ctors() {
 
   CtorCounter* ptrs[iteration_count] = {};
   for (uint32_t i = 0; i < iteration_count; ++i) {
-    ptrs[i] = &yacsl::memory::MainArenaAllocator::get().push<CtorCounter>(i);
+    ptrs[i] = &yacsl::memory::MainArenaAllocator::INSTANCE.push<CtorCounter>(i);
   }
 
   EXPECT(CtorCounter::ctor_call_count == iteration_count,
@@ -39,9 +39,9 @@ static void test_ctors() {
   CtorCounter::ctor_call_count = 0;
 
   for (auto& ptr : ptrs) {
-    ptr = yacsl::memory::MainArenaAllocator::get()
-              .push_array<CtorCounter>(10)
-              .data();
+    ptr =
+        yacsl::memory::MainArenaAllocator::INSTANCE.push_array<CtorCounter>(10)
+            .data();
   }
 
   EXPECT(CtorCounter::ctor_call_count == iteration_count * 10,
@@ -60,17 +60,17 @@ static bool is_aligned(Aligned const* ptr) {
 }
 
 static void test_align() {
-  (void)yacsl::memory::MainArenaAllocator::get().push_array<char>(15);
+  (void)yacsl::memory::MainArenaAllocator::INSTANCE.push_array<char>(15);
 
   Aligned const* aligned =
-      &yacsl::memory::MainArenaAllocator::get().push<Aligned>();
+      &yacsl::memory::MainArenaAllocator::INSTANCE.push<Aligned>();
 
   EXPECT(is_aligned(aligned));
 
-  (void)yacsl::memory::MainArenaAllocator::get().push_array<char>(15);
+  (void)yacsl::memory::MainArenaAllocator::INSTANCE.push_array<char>(15);
 
-  aligned =
-      yacsl::memory::MainArenaAllocator::get().push_array<Aligned>(10).data();
+  aligned = yacsl::memory::MainArenaAllocator::INSTANCE.push_array<Aligned>(10)
+                .data();
 
   EXPECT(is_aligned(aligned));
 }
@@ -78,25 +78,28 @@ static void test_align() {
 static void test_rewind() {
   {
     yacsl::memory::Arena::Scope const scope(
-        yacsl::memory::MainArenaAllocator::get()); // test scope with _ptr = 0
+        yacsl::memory::MainArenaAllocator::INSTANCE); // test scope with _ptr =
+                                                      // 0
   }
   // Calls malloc so that the rewind test uses the same memory in and outside of
   // the scope.
-  (void)yacsl::memory::MainArenaAllocator::get().push<int>();
+  (void)yacsl::memory::MainArenaAllocator::INSTANCE.push<int>();
   char const* ptr = nullptr;
   {
     yacsl::memory::Arena::Scope const scope(
-        yacsl::memory::MainArenaAllocator::get());
+        yacsl::memory::MainArenaAllocator::INSTANCE);
 
-    ptr = yacsl::memory::MainArenaAllocator::get().push_array<char>(10).data();
+    ptr =
+        yacsl::memory::MainArenaAllocator::INSTANCE.push_array<char>(10).data();
 
     test_align();
     test_ctors();
   }
 
-  EXPECT(yacsl::memory::MainArenaAllocator::get().push_array<char>(1).data() ==
-             ptr,
-         "Arena didn't rewind.\n");
+  EXPECT(
+      yacsl::memory::MainArenaAllocator::INSTANCE.push_array<char>(1).data() ==
+          ptr,
+      "Arena didn't rewind.\n");
 }
 
 int main() {
