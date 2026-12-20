@@ -59,7 +59,7 @@ public:
   [[nodiscard]] constexpr Vector<T, Rows, SizeT>
   operator*(this Matrix const&            self,
             Vector<T, Cols, SizeT> const& other) noexcept {
-    Vector<T, Rows, SizeT> result = {};
+    Vector<T, Rows, SizeT> result;
     for (SizeT row = 0; row < Rows; ++row) {
       for (SizeT col = 0; col < Cols; ++col) {
         result[row] += self[row, col] * other[col];
@@ -98,7 +98,7 @@ public:
                                           Matrix const&) noexcept = default;
 
 public:
-  containers::StackArray<math::Vector<T, Cols, SizeT>, Rows, SizeT> _data;
+  containers::StackArray<math::Vector<T, Cols, SizeT>, Rows, SizeT> _data = {};
 };
 
 } // namespace yacsl::math

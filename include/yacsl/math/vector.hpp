@@ -115,7 +115,7 @@ public:
   template <typename U, typename SizeU>
   explicit constexpr
   operator Vector<U, N, SizeU>(this Vector const& self) noexcept {
-    Vector<U, N, SizeU> ret = {};
+    Vector<U, N, SizeU> ret;
     for (SizeT i = 0; i < N; ++i) {
       ret._data[i] = static_cast<U>(self._data[i]);
     }
@@ -123,12 +123,12 @@ public:
   }
 
 public:
-  containers::StackArray<T, N, SizeT> _data;
+  containers::StackArray<T, N, SizeT> _data = {};
 };
 
 template <typename T, usize N, typename SizeT>
 constexpr Vector<T, N, SizeT> pow(Vector<T, N, SizeT> num, T exp) noexcept {
-  Vector<T, N, SizeT> ret = {};
+  Vector<T, N, SizeT> ret;
   for (SizeT i = 0; i < static_cast<SizeT>(N); ++i) {
     ret[i] = pow(num[i], exp);
   }
