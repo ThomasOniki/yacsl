@@ -2,8 +2,8 @@
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fmt/format_string.hpp"
-#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/fs/file.hpp"
+#include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/ranges/initializer_list.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include "yacsl/testing/run.hpp"
@@ -62,9 +62,9 @@ static void log_to_file(yacsl::debug::Logger::Level              lvl,
                         yacsl::fmt::FormatString<Args...> const& fmt,
                         Args&&... args) {
   yacsl::fs::OpenFlags flags = yacsl::fs::OpenFlags::Write |
-                                     yacsl::fs::OpenFlags::Create |
-                                     yacsl::fs::OpenFlags::Truncate;
-  yacsl::debug::Logger       logger(
+                               yacsl::fs::OpenFlags::Create |
+                               yacsl::fs::OpenFlags::Truncate;
+  yacsl::debug::Logger logger(
       yacsl::fs::File::open("test_logs.txt", flags).value(),
       yacsl::fs::File::open("test_logs.txt", flags).value(),
       yacsl::debug::Logger::Level::Trace3);

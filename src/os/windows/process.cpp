@@ -41,10 +41,9 @@ struct State {
 // NOLINTNEXTLINE(readability-make-member-function-const)
 usize Process::Output::read(this Output&      self,
                             ranges::Slice<u8> buffer) noexcept {
-  DWORD   ret = 0;
-  WINBOOL result =
-      ReadFile(self._handle, buffer.data(),
-                   static_cast<DWORD>(buffer.len()), &ret, nullptr);
+  DWORD   ret    = 0;
+  WINBOOL result = ReadFile(self._handle, buffer.data(),
+                            static_cast<DWORD>(buffer.len()), &ret, nullptr);
   if (result == FALSE) [[unlikely]] {
     DWORD err = GetLastError();
     if (err == ERROR_BROKEN_PIPE) {
@@ -61,8 +60,8 @@ void Process::Input::write(this Input&             self,
   while (to_write > 0) {
     DWORD written = 0;
     windows::try_win32(WriteFile(self._handle, bytes.data(),
-                                     static_cast<DWORD>(bytes.len()), &written,
-                                     nullptr));
+                                 static_cast<DWORD>(bytes.len()), &written,
+                                 nullptr));
     to_write -= static_cast<usize>(written);
   }
 }
@@ -72,40 +71,36 @@ void Process::open_files(this Process& self, void* pvoid_state) noexcept {
   if (self._stdin_type == TYPE_FILE) {
     state.info.hStdInput =
         fs::open_handle(state.opts->input._file_info.path,
-                                  state.opts->input._file_info.flags |
-                                      fs::OpenFlags::Read |
-                                      fs::OpenFlags::Inheritable)
+                        state.opts->input._file_info.flags |
+                            fs::OpenFlags::Read | fs::OpenFlags::Inheritable)
             .value();
   } else if (self._stdin_type == Null) {
     state.info.hStdInput =
-        fs::open_handle("NUL", fs::OpenFlags::Read |
-                                             fs::OpenFlags::Inheritable)
+        fs::open_handle("NUL", fs::OpenFlags::Read | fs::OpenFlags::Inheritable)
             .value();
   }
   if (self._stdout_type == TYPE_FILE) {
     state.info.hStdOutput =
         fs::open_handle(state.opts->output._file_info.path,
-                                  state.opts->output._file_info.flags |
-                                      fs::OpenFlags::Write |
-                                      fs::OpenFlags::Inheritable)
+                        state.opts->output._file_info.flags |
+                            fs::OpenFlags::Write | fs::OpenFlags::Inheritable)
             .value();
   } else if (self._stdout_type == Null) {
     state.info.hStdOutput =
-        fs::open_handle("NUL", fs::OpenFlags::Write |
-                                             fs::OpenFlags::Inheritable)
+        fs::open_handle("NUL",
+                        fs::OpenFlags::Write | fs::OpenFlags::Inheritable)
             .value();
   }
   if (self._stderr_type == TYPE_FILE) {
     state.info.hStdError =
         fs::open_handle(state.opts->error._file_info.path,
-                                  state.opts->error._file_info.flags |
-                                      fs::OpenFlags::Write |
-                                      fs::OpenFlags::Inheritable)
+                        state.opts->error._file_info.flags |
+                            fs::OpenFlags::Write | fs::OpenFlags::Inheritable)
             .value();
   } else if (self._stderr_type == Null) {
     state.info.hStdError =
-        fs::open_handle("NUL", fs::OpenFlags::Write |
-                                             fs::OpenFlags::Inheritable)
+        fs::open_handle("NUL",
+                        fs::OpenFlags::Write | fs::OpenFlags::Inheritable)
             .value();
   }
 }
@@ -310,8 +305,7 @@ static containers::String drain_pipe(Process::Output* output) noexcept {
 
 void Process::cleanup_before_wait(this Process& self,
                                   ExitStatus*   status) noexcept {
-  if (self._stdin_type == Pipe &&
-      self._stdin_input._handle != fs::NIL_HANDLE) {
+  if (self._stdin_type == Pipe && self._stdin_input._handle != fs::NIL_HANDLE) {
     windows::try_win32(CloseHandle(self._stdin_input._handle));
     self._stdin_input._handle = fs::NIL_HANDLE;
   }

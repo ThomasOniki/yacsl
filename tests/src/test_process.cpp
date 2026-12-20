@@ -477,7 +477,7 @@ static void test_run_c(IoTypes types) {
 
 static void create_input_file() noexcept {
   int file = ::open(CHILD_STDIN_FILE_PATH,
-                          O_WRONLY | O_CREAT | O_CLOEXEC | O_TRUNC, 0644);
+                    O_WRONLY | O_CREAT | O_CLOEXEC | O_TRUNC, 0644);
   yacsl::debug::assert_(file != -1);
   [[maybe_unused]] ssize_t written =
       ::write(file, INPUT_DATA.data(), INPUT_DATA.len());
