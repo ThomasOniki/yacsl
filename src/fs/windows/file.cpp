@@ -75,12 +75,12 @@ bool File::is_tty(this File const& self) noexcept {
   return static_cast<bool>(self._is_tty);
 }
 
-[[nodiscard]] containers::Error<OpenError> File::access(char const* path,
+[[nodiscard]] containers::Error<OpenError> File::access(Path const& path,
                                                         AccessFlags flags) {
   SECURITY_DESCRIPTOR desc       = {};
   DWORD               needed_len = 0;
-  if (GetFileSecurityA(path, DACL_SECURITY_INFORMATION, &desc, sizeof(desc),
-                       &needed_len) == FALSE) {
+  if (GetFileSecurityA(path.c_str(), DACL_SECURITY_INFORMATION, &desc,
+                       sizeof(desc), &needed_len) == FALSE) {
     DWORD err = GetLastError();
     switch (err) {
     case ERROR_FILE_NOT_FOUND:
@@ -98,8 +98,7 @@ bool File::is_tty(this File const& self) noexcept {
       .MultipleTrusteeOperation = NO_MULTIPLE_TRUSTEE,
       .TrusteeForm              = TRUSTEE_IS_NAME,
       .TrusteeType              = TRUSTEE_IS_USER,
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
-      .ptstrName = const_cast<char*>("CURRENT_USER"),
+      .ptstrName                = const_cast<char*>("CURRENT_USER"),
   };
   ACCESS_MASK access = 0;
   os::windows::check_win_err(

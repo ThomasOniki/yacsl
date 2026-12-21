@@ -5,10 +5,10 @@
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/fs/common.hpp"
 #include "yacsl/fs/file.hpp"
+#include "yacsl/fs/path.hpp"
 #include "yacsl/image/color_space.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/ranges/slice.hpp"
-#include "yacsl/ranges/string_view.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace yacsl::image {
@@ -29,12 +29,15 @@ decode_qoi(ranges::Slice<u8 const> encoded, Format format = Format::RGB_U8,
            ColorSpace color_space = ColorSpace::sRGB) noexcept YACSL_API;
 
 inline containers::Result<Decoded, DecodeError>
-decode(char const* path, Format format = Format::RGB_U8,
+decode(fs::Path const& path, Format format = Format::RGB_U8,
        ColorSpace color_space = ColorSpace::sRGB) noexcept {
-  ranges::StringView pathsv = path;
-  if (pathsv.ends_with(".qoi")) {
+  if (path.extension() == "qoi") {
     auto opened = fs::File::open(path, fs::OpenFlags::Read);
-    return decode_qoi(opened.value().read().slice(), format, color_space);
+    if (opened.is_error()) {
+      return DecodeError::FileOpenFailed;
+    }
+    return decode_qoi(opened.value_unchecked().read().slice(), format,
+                      color_space);
   }
   return DecodeError::UnsupportedFormat;
 }

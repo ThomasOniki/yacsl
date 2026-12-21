@@ -4,10 +4,11 @@
 #include "yacsl/containers/result.hpp"
 #include "yacsl/os/windows/win_err.hpp"
 #include <fileapi.h>
+#include <handleapi.h>
 
 namespace yacsl::fs {
 
-containers::Result<HANDLE, OpenError> open_handle(char const* path,
+containers::Result<HANDLE, OpenError> open_handle(Path const& path,
                                                   OpenFlags   flags) noexcept {
   DWORD access = 0;
   if (strip_open_flag(&flags, OpenFlags::Read)) {
@@ -45,8 +46,9 @@ containers::Result<HANDLE, OpenError> open_handle(char const* path,
   }
 
   HANDLE handle = CreateFileA(
-      path, access, FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE,
-      &security_attr, creation_disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
+      path.c_str(), access,
+      FILE_SHARE_DELETE | FILE_SHARE_READ | FILE_SHARE_WRITE, &security_attr,
+      creation_disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
 
   if (handle == INVALID_HANDLE_VALUE) {
     DWORD err = GetLastError();

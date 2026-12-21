@@ -217,7 +217,6 @@ Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
 
   pid_t pid = 0;
 
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
   auto const* argv_mut = const_cast<char* const*>(argv);
 
   int result = posix_spawnp(&pid, argv[0], &state.file_actions, nullptr,

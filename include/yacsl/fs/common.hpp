@@ -3,6 +3,7 @@
 #include "yacsl/compiler/export.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/string.hpp"
+#include "yacsl/fs/path.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace yacsl::fs {
@@ -37,12 +38,7 @@ static constexpr Handle NIL_HANDLE = -1;
 #endif
 
 containers::Result<Handle, OpenError>
-open_handle(char const* path, OpenFlags flags) noexcept YACSL_API;
-
-inline containers::Result<Handle, OpenError>
-open_handle(containers::String path, OpenFlags flags) noexcept {
-  return open_handle(path.c_str(), flags);
-}
+open_handle(Path const& path, OpenFlags flags) noexcept YACSL_API;
 
 constexpr OpenFlags operator|(OpenFlags lhs, OpenFlags rhs) noexcept {
   return OpenFlags(

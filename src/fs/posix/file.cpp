@@ -87,7 +87,7 @@ bool File::is_tty(this File const& self) noexcept {
   return static_cast<bool>(self._is_tty);
 }
 
-[[nodiscard]] containers::Error<OpenError> File::access(char const* path,
+[[nodiscard]] containers::Error<OpenError> File::access(Path const& path,
                                                         AccessFlags flags) {
   unsigned int mode = 0;
   if (static_cast<u8>(flags & AccessFlags::Read) > 0) {
@@ -99,7 +99,7 @@ bool File::is_tty(this File const& self) noexcept {
   if (static_cast<u8>(flags & AccessFlags::Execute) > 0) {
     mode |= X_OK;
   }
-  if (::access(path, static_cast<int>(mode)) == 0) {
+  if (::access(path.c_str(), static_cast<int>(mode)) == 0) {
     return utils::NIL;
   }
   switch (errno) {

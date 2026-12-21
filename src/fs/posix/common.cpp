@@ -10,9 +10,9 @@
 
 namespace yacsl::fs {
 
-containers::Result<Handle, OpenError> open_handle(char const* path,
+containers::Result<Handle, OpenError> open_handle(Path const& path,
                                                   OpenFlags   flags) noexcept {
-  int handle = ::open(path, os::posix::to_oflag(flags), 0644);
+  int handle = ::open(path.c_str(), os::posix::to_oflag(flags), 0644);
   if (handle == -1) [[unlikely]] {
     switch (errno) {
     case ENOENT:
