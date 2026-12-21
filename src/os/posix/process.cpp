@@ -2,13 +2,13 @@
 
 #include "yacsl/os/process.hpp"
 
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
 #include <spawn.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <errno.h>
-#include <limits.h>
-#include <signal.h>
 
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"

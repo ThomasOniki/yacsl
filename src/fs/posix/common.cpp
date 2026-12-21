@@ -2,8 +2,8 @@
 
 #include "yacsl/fs/common.hpp"
 
-#include <fcntl.h>
 #include <errno.h>
+#include <fcntl.h>
 
 #include "yacsl/containers/result.hpp"
 #include "yacsl/debug/panic.hpp"

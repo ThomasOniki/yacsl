@@ -4,7 +4,7 @@
 
 namespace yacsl::fs {
 enum class OpenFlags : u8;
-}  // namespace yacsl::fs
+} // namespace yacsl::fs
 
 namespace yacsl::os::posix {
 
