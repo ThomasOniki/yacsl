@@ -19,29 +19,25 @@ template <yacsl::usize N> static void test_constructor_with_nothing() noexcept {
     EXPECT(N > 0 || test1.data() == nullptr);
     EXPECT(test1.len() == 0);
     EXPECT(test1.capacity() == N);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'allocator'\n");
-    clear_logs();
+    check_logs("constructed 'allocator'\n");
   }
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'allocator'\n");
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, N > 0 ? "" : "deallocated 0 bytes\n");
+  check_logs("destroyed 'allocator'\n", N > 0 ? "" : "deallocated 0 bytes\n");
 }
 
 template <yacsl::usize N> static void test_constructor_with_alloc() noexcept {
   {
     TestAllocator alloc;
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'allocator'\n");
-    clear_logs();
+    check_logs("constructed 'allocator'\n", "");
 
     auto test1 = Vector<SMFTracker, N, TestAllocator>(alloc);
     EXPECT(N > 0 || test1.data() == nullptr);
     EXPECT(test1.len() == 0);
     EXPECT(test1.capacity() == N);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'allocator'\n");
-    clear_logs();
+    check_logs("copy constructed 'allocator'\n", "");
   }
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'allocator (copy)'\n"
-                                     "destroyed 'allocator'\n");
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, N > 0 ? "" : "deallocated 0 bytes\n");
+  check_logs("destroyed 'allocator (copy)'\n"
+             "destroyed 'allocator'\n",
+             N > 0 ? "" : "deallocated 0 bytes\n");
 }
 
 template <yacsl::usize N> static void test_constructor_with_len() noexcept {
@@ -54,28 +50,26 @@ template <yacsl::usize N> static void test_constructor_with_len() noexcept {
     EXPECT(test1.len() == 2, "len = %zu.\n", test1.len());
     EXPECT(test1.capacity() == max(2UZ, N), "capacity = %zu\n",
            test1.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'allocator'\n"
-                                       "copy constructed 'allocator'\n"
-                                       "default constructed 'default'\n"
-                                       "default constructed 'default'\n"
-                                       "destroyed 'allocator'\n");
     if (N < 2) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 2);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-
-    clear_logs();
+    check_logs("constructed 'allocator'\n"
+               "copy constructed 'allocator'\n"
+               "default constructed 'default'\n"
+               "default constructed 'default'\n"
+               "destroyed 'allocator'\n",
+               msg.data());
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'default'\n"
-                                     "destroyed 'default'\n"
-                                     "destroyed 'allocator (copy)'\n");
   if (N < 2) {
     snprintf(msg.data(), msg.len(), "deallocated %zu bytes\n",
              sizeof(SMFTracker) * 2);
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
+  check_logs("destroyed 'default'\n"
+             "destroyed 'default'\n"
+             "destroyed 'allocator (copy)'\n",
+             msg.data());
 }
 
 template <yacsl::usize N>
@@ -84,30 +78,28 @@ static void test_constructor_with_len_alloc() noexcept {
 
   {
     TestAllocator alloc;
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'allocator'\n");
-    clear_logs();
+    check_logs("constructed 'allocator'\n");
 
     auto test1 = Vector<SMFTracker, 0, TestAllocator>(3, alloc);
     EXPECT(test1.len() == 3, "len = %zu.\n", test1.len());
     EXPECT(test1.capacity() == 3, "capacity = %zu\n", test1.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'allocator'\n"
-                                       "default constructed 'default'\n"
-                                       "default constructed 'default'\n"
-                                       "default constructed 'default'\n");
     snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
              sizeof(SMFTracker) * 3);
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-    clear_logs();
+    check_logs("copy constructed 'allocator'\n"
+               "default constructed 'default'\n"
+               "default constructed 'default'\n"
+               "default constructed 'default'\n",
+               msg.data());
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'default'\n"
-                                     "destroyed 'default'\n"
-                                     "destroyed 'default'\n"
-                                     "destroyed 'allocator (copy)'\n"
-                                     "destroyed 'allocator'\n");
   snprintf(msg.data(), msg.len(), "deallocated %zu bytes\n",
            sizeof(SMFTracker) * 3);
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
+  check_logs("destroyed 'default'\n"
+             "destroyed 'default'\n"
+             "destroyed 'default'\n"
+             "destroyed 'allocator (copy)'\n"
+             "destroyed 'allocator'\n",
+             msg.data());
 }
 
 template <yacsl::usize N> static void test_constructor_with_value() noexcept {
@@ -117,36 +109,33 @@ template <yacsl::usize N> static void test_constructor_with_value() noexcept {
 
   {
     auto value = SMFTracker("value");
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'value'\n");
-    clear_logs();
+    check_logs("constructed 'value'\n");
 
     auto test1 = Vector<SMFTracker, N, TestAllocator>(2, value);
     EXPECT(test1.len() == 2, "len = %zu.\n", test1.len());
     EXPECT(test1.capacity() == max(2UZ, N), "capacity = %zu\n",
            test1.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'allocator'\n"
-                                       "copy constructed 'allocator'\n"
-                                       "copy constructed 'value'\n"
-                                       "copy constructed 'value'\n"
-                                       "destroyed 'allocator'\n");
     if (N < 2) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 2);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-
-    clear_logs();
+    check_logs("constructed 'allocator'\n"
+               "copy constructed 'allocator'\n"
+               "copy constructed 'value'\n"
+               "copy constructed 'value'\n"
+               "destroyed 'allocator'\n",
+               msg.data());
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'value (copy)'\n"
-                                     "destroyed 'value (copy)'\n"
-                                     "destroyed 'allocator (copy)'\n"
-                                     "destroyed 'value'\n");
   if (N < 2) {
     snprintf(msg.data(), msg.len(), "deallocated %zu bytes\n",
              sizeof(SMFTracker) * 2);
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
+  check_logs("destroyed 'value (copy)'\n"
+             "destroyed 'value (copy)'\n"
+             "destroyed 'allocator (copy)'\n"
+             "destroyed 'value'\n",
+             msg.data());
 }
 
 template <yacsl::usize N>
@@ -156,37 +145,35 @@ static void test_constructor_with_value_alloc() noexcept {
   {
     auto          value = SMFTracker("value");
     TestAllocator alloc;
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'value'\n"
-                                       "constructed 'allocator'\n");
-    clear_logs();
+    check_logs("constructed 'value'\n"
+               "constructed 'allocator'\n");
 
     auto test1 = Vector<SMFTracker, N, TestAllocator>(3, value, alloc);
     EXPECT(test1.len() == 3, "len = %zu.\n", test1.len());
     EXPECT(test1.capacity() == yacsl::math::max(3UZ, N), "capacity = %zu\n",
            test1.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'allocator'\n"
-                                       "copy constructed 'value'\n"
-                                       "copy constructed 'value'\n"
-                                       "copy constructed 'value'\n");
     if (N < 3) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 3);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-    clear_logs();
+    check_logs("copy constructed 'allocator'\n"
+               "copy constructed 'value'\n"
+               "copy constructed 'value'\n"
+               "copy constructed 'value'\n",
+               msg.data());
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'value (copy)'\n"
-                                     "destroyed 'value (copy)'\n"
-                                     "destroyed 'value (copy)'\n"
-                                     "destroyed 'allocator (copy)'\n"
-                                     "destroyed 'allocator'\n"
-                                     "destroyed 'value'\n");
   if (N < 3) {
     snprintf(msg.data(), msg.len(), "deallocated %zu bytes\n",
              sizeof(SMFTracker) * 3);
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
+  check_logs("destroyed 'value (copy)'\n"
+             "destroyed 'value (copy)'\n"
+             "destroyed 'value (copy)'\n"
+             "destroyed 'allocator (copy)'\n"
+             "destroyed 'allocator'\n"
+             "destroyed 'value'\n",
+             msg.data());
 }
 
 template <yacsl::usize N, typename R>
@@ -202,28 +189,26 @@ static void test_constructor_with_range_impl(R const& range) noexcept {
     EXPECT(test1.len() == 2, "len = %zu.\n", test1.len());
     EXPECT(test1.capacity() == max(2UZ, N), "capacity = %zu\n",
            test1.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'allocator'\n"
-                                       "copy constructed 'allocator'\n"
-                                       "copy constructed '1'\n"
-                                       "copy constructed '2'\n"
-                                       "destroyed 'allocator'\n");
     if (N < 2) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 2);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-
-    clear_logs();
+    check_logs("constructed 'allocator'\n"
+               "copy constructed 'allocator'\n"
+               "copy constructed '1'\n"
+               "copy constructed '2'\n"
+               "destroyed 'allocator'\n",
+               msg.data());
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed '2 (copy)'\n"
-                                     "destroyed '1 (copy)'\n"
-                                     "destroyed 'allocator (copy)'\n");
   if (N < 2) {
     snprintf(msg.data(), msg.len(), "deallocated %zu bytes\n",
              sizeof(SMFTracker) * 2);
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
+  check_logs("destroyed '2 (copy)'\n"
+             "destroyed '1 (copy)'\n"
+             "destroyed 'allocator (copy)'\n",
+             msg.data());
 
   [[maybe_unused]] Vector<SMFTracker, N, TestAllocator> test2 = {
       SMFTracker("This wouldn't compile if there was no overload for "),
@@ -256,34 +241,31 @@ static void test_constructor_with_range_alloc_impl(R const& range) noexcept {
 
   {
     TestAllocator alloc;
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'allocator'\n");
-    clear_logs();
+    check_logs("constructed 'allocator'\n");
 
     Vector<SMFTracker, N, TestAllocator> test1 = {range, alloc};
     EXPECT(test1.len() == 2, "len = %zu.\n", test1.len());
     EXPECT(test1.capacity() == max(2UZ, N), "capacity = %zu\n",
            test1.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'allocator'\n"
-                                       "copy constructed '1'\n"
-                                       "copy constructed '2'\n");
     if (N < 2) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 2);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-
-    clear_logs();
+    check_logs("copy constructed 'allocator'\n"
+               "copy constructed '1'\n"
+               "copy constructed '2'\n",
+               msg.data());
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed '2 (copy)'\n"
-                                     "destroyed '1 (copy)'\n"
-                                     "destroyed 'allocator (copy)'\n"
-                                     "destroyed 'allocator'\n");
   if (N < 2) {
     snprintf(msg.data(), msg.len(), "deallocated %zu bytes\n",
              sizeof(SMFTracker) * 2);
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
+  check_logs("destroyed '2 (copy)'\n"
+             "destroyed '1 (copy)'\n"
+             "destroyed 'allocator (copy)'\n"
+             "destroyed 'allocator'\n",
+             msg.data());
 
   [[maybe_unused]] Vector<SMFTracker, N, TestAllocator> test2 = {
       SMFTracker("This wouldn't compile if there was no overload for "),
@@ -319,21 +301,20 @@ template <yacsl::usize N> static void test_constructor_with_copy() noexcept {
     EXPECT(other.len() == 2, "len = %zu.\n", other.len());
     EXPECT(other.capacity() == max(2UZ, N), "capacity = %zu\n",
            other.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed '1'\n"
-                                       "constructed '2'\n"
-                                       "constructed 'allocator'\n"
-                                       "copy constructed 'allocator'\n"
-                                       "copy constructed '1'\n"
-                                       "copy constructed '2'\n"
-                                       "destroyed 'allocator'\n"
-                                       "destroyed '2'\n"
-                                       "destroyed '1'\n");
     if (N < 2) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 2);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-    clear_logs();
+    check_logs("constructed '1'\n"
+               "constructed '2'\n"
+               "constructed 'allocator'\n"
+               "copy constructed 'allocator'\n"
+               "copy constructed '1'\n"
+               "copy constructed '2'\n"
+               "destroyed 'allocator'\n"
+               "destroyed '2'\n"
+               "destroyed '1'\n",
+               msg.data());
 
     auto test1 = Vector<SMFTracker, N, TestAllocator>(other);
     EXPECT(test1.len() == 2, "len = %zu.\n", test1.len());
@@ -342,31 +323,29 @@ template <yacsl::usize N> static void test_constructor_with_copy() noexcept {
     EXPECT(other.len() == 2, "len = %zu.\n", other.len());
     EXPECT(other.capacity() == max(2UZ, N), "capacity = %zu\n",
            other.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'allocator (copy)'\n"
-                                       "copy constructed '1 (copy)'\n"
-                                       "copy constructed '2 (copy)'\n");
     if (N < 2) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 2);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-
-    clear_logs();
+    check_logs("copy constructed 'allocator (copy)'\n"
+               "copy constructed '1 (copy)'\n"
+               "copy constructed '2 (copy)'\n",
+               msg.data());
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed '2 (copy) (copy)'\n"
-                                     "destroyed '1 (copy) (copy)'\n"
-                                     "destroyed 'allocator (copy) (copy)'\n"
-                                     "destroyed '2 (copy)'\n"
-                                     "destroyed '1 (copy)'\n"
-                                     "destroyed 'allocator (copy)'\n");
   if (N < 2) {
     snprintf(msg.data(), msg.len(),
              "deallocated %zu bytes\n"
              "deallocated %zu bytes\n",
              sizeof(SMFTracker) * 2, sizeof(SMFTracker) * 2);
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
+  check_logs("destroyed '2 (copy) (copy)'\n"
+             "destroyed '1 (copy) (copy)'\n"
+             "destroyed 'allocator (copy) (copy)'\n"
+             "destroyed '2 (copy)'\n"
+             "destroyed '1 (copy)'\n"
+             "destroyed 'allocator (copy)'\n",
+             msg.data());
 }
 
 template <yacsl::usize N> static void test_constructor_with_move() noexcept {
@@ -383,24 +362,23 @@ template <yacsl::usize N> static void test_constructor_with_move() noexcept {
     EXPECT(other.len() == 3, "len = %zu.\n", other.len());
     EXPECT(other.capacity() == max(3UZ, N), "capacity = %zu\n",
            other.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed '1'\n"
-                                       "constructed '2'\n"
-                                       "constructed '3'\n"
-                                       "constructed 'allocator'\n"
-                                       "copy constructed 'allocator'\n"
-                                       "copy constructed '1'\n"
-                                       "copy constructed '2'\n"
-                                       "copy constructed '3'\n"
-                                       "destroyed 'allocator'\n"
-                                       "destroyed '3'\n"
-                                       "destroyed '2'\n"
-                                       "destroyed '1'\n");
     if (N < 3) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 3);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-    clear_logs();
+    check_logs("constructed '1'\n"
+               "constructed '2'\n"
+               "constructed '3'\n"
+               "constructed 'allocator'\n"
+               "copy constructed 'allocator'\n"
+               "copy constructed '1'\n"
+               "copy constructed '2'\n"
+               "copy constructed '3'\n"
+               "destroyed 'allocator'\n"
+               "destroyed '3'\n"
+               "destroyed '2'\n"
+               "destroyed '1'\n",
+               msg.data());
 
     auto test1 = Vector(yacsl::memory::move(other));
     EXPECT(test1.len() == 3, "len = %zu.\n", test1.len());
@@ -410,42 +388,38 @@ template <yacsl::usize N> static void test_constructor_with_move() noexcept {
     EXPECT(other.capacity() == 0, "capacity = %zu\n", other.capacity());
     EXPECT(other.data() == nullptr);
     if (N < 3) {
-      EXPECT_STREQ(SMFTracker::LOGS.ptr,
-                   "move constructed 'allocator (copy)'\n");
+      check_logs("move constructed 'allocator (copy)'\n");
     } else {
-      EXPECT_STREQ(SMFTracker::LOGS.ptr, "move constructed 'allocator (copy)'\n"
-                                         "move constructed '1 (copy)'\n"
-                                         "move constructed '2 (copy)'\n"
-                                         "move constructed '3 (copy)'\n"
-                                         "destroyed '3 (copy)'\n"
-                                         "destroyed '2 (copy)'\n"
-                                         "destroyed '1 (copy)'\n");
+      check_logs("move constructed 'allocator (copy)'\n"
+                 "move constructed '1 (copy)'\n"
+                 "move constructed '2 (copy)'\n"
+                 "move constructed '3 (copy)'\n"
+                 "destroyed '3 (copy)'\n"
+                 "destroyed '2 (copy)'\n"
+                 "destroyed '1 (copy)'\n");
     }
-    msg[0] = '\0';
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-
-    clear_logs();
   }
 
   if (N < 3) {
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed '3 (copy)'\n"
-                                       "destroyed '2 (copy)'\n"
-                                       "destroyed '1 (copy)'\n"
-                                       "destroyed 'allocator (copy) (moved)'\n"
-                                       "destroyed 'allocator (copy)'\n");
     snprintf(msg.data(), msg.len(),
              "deallocated %zu bytes\n"
              "deallocated 0 bytes\n",
              sizeof(SMFTracker) * 3);
+    check_logs("destroyed '3 (copy)'\n"
+               "destroyed '2 (copy)'\n"
+               "destroyed '1 (copy)'\n"
+               "destroyed 'allocator (copy) (moved)'\n"
+               "destroyed 'allocator (copy)'\n",
+               msg.data());
   } else {
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed '3 (copy) (moved)'\n"
-                                       "destroyed '2 (copy) (moved)'\n"
-                                       "destroyed '1 (copy) (moved)'\n"
-                                       "destroyed 'allocator (copy) (moved)'\n"
-                                       "destroyed 'allocator (copy)'\n");
     snprintf(msg.data(), msg.len(), "deallocated 0 bytes\n");
+    check_logs("destroyed '3 (copy) (moved)'\n"
+               "destroyed '2 (copy) (moved)'\n"
+               "destroyed '1 (copy) (moved)'\n"
+               "destroyed 'allocator (copy) (moved)'\n"
+               "destroyed 'allocator (copy)'\n",
+               msg.data());
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
 }
 
 template <yacsl::usize N>
@@ -464,22 +438,21 @@ static void test_constructor_with_copy_alloc() noexcept {
     EXPECT(other.len() == 2, "len = %zu.\n", other.len());
     EXPECT(other.capacity() == max(2UZ, N), "capacity = %zu\n",
            other.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed '1'\n"
-                                       "constructed '2'\n"
-                                       "constructed 'allocator'\n"
-                                       "copy constructed 'allocator'\n"
-                                       "copy constructed '1'\n"
-                                       "copy constructed '2'\n"
-                                       "destroyed 'allocator'\n"
-                                       "destroyed '2'\n"
-                                       "destroyed '1'\n"
-                                       "constructed 'allocator'\n");
     if (N < 2) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 2);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-    clear_logs();
+    check_logs("constructed '1'\n"
+               "constructed '2'\n"
+               "constructed 'allocator'\n"
+               "copy constructed 'allocator'\n"
+               "copy constructed '1'\n"
+               "copy constructed '2'\n"
+               "destroyed 'allocator'\n"
+               "destroyed '2'\n"
+               "destroyed '1'\n"
+               "constructed 'allocator'\n",
+               msg.data());
 
     auto test1 = Vector<SMFTracker, N, TestAllocator>(other, alloc);
     EXPECT(test1.len() == 2, "len = %zu.\n", test1.len());
@@ -488,32 +461,30 @@ static void test_constructor_with_copy_alloc() noexcept {
     EXPECT(other.len() == 2, "len = %zu.\n", other.len());
     EXPECT(other.capacity() == max(2UZ, N), "capacity = %zu\n",
            other.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'allocator'\n"
-                                       "copy constructed '1 (copy)'\n"
-                                       "copy constructed '2 (copy)'\n");
     if (N < 2) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 2);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-
-    clear_logs();
+    check_logs("copy constructed 'allocator'\n"
+               "copy constructed '1 (copy)'\n"
+               "copy constructed '2 (copy)'\n",
+               msg.data());
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed '2 (copy) (copy)'\n"
-                                     "destroyed '1 (copy) (copy)'\n"
-                                     "destroyed 'allocator (copy)'\n"
-                                     "destroyed 'allocator'\n"
-                                     "destroyed '2 (copy)'\n"
-                                     "destroyed '1 (copy)'\n"
-                                     "destroyed 'allocator (copy)'\n");
   if (N < 2) {
     snprintf(msg.data(), msg.len(),
              "deallocated %zu bytes\n"
              "deallocated %zu bytes\n",
              sizeof(SMFTracker) * 2, sizeof(SMFTracker) * 2);
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
+  check_logs("destroyed '2 (copy) (copy)'\n"
+             "destroyed '1 (copy) (copy)'\n"
+             "destroyed 'allocator (copy)'\n"
+             "destroyed 'allocator'\n"
+             "destroyed '2 (copy)'\n"
+             "destroyed '1 (copy)'\n"
+             "destroyed 'allocator (copy)'\n",
+             msg.data());
 }
 
 template <yacsl::usize N>
@@ -533,25 +504,24 @@ static void test_constructor_with_move_alloc() noexcept {
     EXPECT(other.len() == 3, "len = %zu.\n", other.len());
     EXPECT(other.capacity() == max(3UZ, N), "capacity = %zu\n",
            other.capacity());
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed '1'\n"
-                                       "constructed '2'\n"
-                                       "constructed '3'\n"
-                                       "constructed 'allocator'\n"
-                                       "copy constructed 'allocator'\n"
-                                       "copy constructed '1'\n"
-                                       "copy constructed '2'\n"
-                                       "copy constructed '3'\n"
-                                       "destroyed 'allocator'\n"
-                                       "destroyed '3'\n"
-                                       "destroyed '2'\n"
-                                       "destroyed '1'\n"
-                                       "constructed 'allocator'\n");
     if (N < 3) {
       snprintf(msg.data(), msg.len(), "allocated %zu bytes\n",
                sizeof(SMFTracker) * 3);
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-    clear_logs();
+    check_logs("constructed '1'\n"
+               "constructed '2'\n"
+               "constructed '3'\n"
+               "constructed 'allocator'\n"
+               "copy constructed 'allocator'\n"
+               "copy constructed '1'\n"
+               "copy constructed '2'\n"
+               "copy constructed '3'\n"
+               "destroyed 'allocator'\n"
+               "destroyed '3'\n"
+               "destroyed '2'\n"
+               "destroyed '1'\n"
+               "constructed 'allocator'\n",
+               msg.data());
 
     auto test1 = Vector(yacsl::memory::move(other), alloc);
     EXPECT(test1.len() == 3, "len = %zu.\n", test1.len());
@@ -561,50 +531,47 @@ static void test_constructor_with_move_alloc() noexcept {
     EXPECT(other.capacity() == 0, "capacity = %zu\n", other.capacity());
     EXPECT(other.data() == nullptr);
     if (N < 3) {
-      EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'allocator'\n");
+      check_logs("copy constructed 'allocator'\n");
     } else {
-      EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'allocator'\n"
-                                         "move constructed '1 (copy)'\n"
-                                         "move constructed '2 (copy)'\n"
-                                         "move constructed '3 (copy)'\n"
-                                         "destroyed '3 (copy)'\n"
-                                         "destroyed '2 (copy)'\n"
-                                         "destroyed '1 (copy)'\n");
+      check_logs("copy constructed 'allocator'\n"
+                 "move constructed '1 (copy)'\n"
+                 "move constructed '2 (copy)'\n"
+                 "move constructed '3 (copy)'\n"
+                 "destroyed '3 (copy)'\n"
+                 "destroyed '2 (copy)'\n"
+                 "destroyed '1 (copy)'\n");
     }
-    msg[0] = '\0';
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
-
-    clear_logs();
   }
 
   if (N < 3) {
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed '3 (copy)'\n"
-                                       "destroyed '2 (copy)'\n"
-                                       "destroyed '1 (copy)'\n"
-                                       "destroyed 'allocator (copy)'\n"
-                                       "destroyed 'allocator'\n"
-                                       "destroyed 'allocator (copy)'\n");
-
     snprintf(msg.data(), msg.len(),
              "deallocated %zu bytes\n"
              "deallocated 0 bytes\n",
              sizeof(SMFTracker) * 3);
+    check_logs("destroyed '3 (copy)'\n"
+               "destroyed '2 (copy)'\n"
+               "destroyed '1 (copy)'\n"
+               "destroyed 'allocator (copy)'\n"
+               "destroyed 'allocator'\n"
+               "destroyed 'allocator (copy)'\n",
+               msg.data());
+
   } else {
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed '3 (copy) (moved)'\n"
-                                       "destroyed '2 (copy) (moved)'\n"
-                                       "destroyed '1 (copy) (moved)'\n"
-                                       "destroyed 'allocator (copy)'\n"
-                                       "destroyed 'allocator'\n"
-                                       "destroyed 'allocator (copy)'\n");
     snprintf(msg.data(), msg.len(), "deallocated 0 bytes\n");
+    check_logs("destroyed '3 (copy) (moved)'\n"
+               "destroyed '2 (copy) (moved)'\n"
+               "destroyed '1 (copy) (moved)'\n"
+               "destroyed 'allocator (copy)'\n"
+               "destroyed 'allocator'\n"
+               "destroyed 'allocator (copy)'\n",
+               msg.data());
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, msg.data());
 }
 
 template <yacsl::usize N>
 static Vector<SMFTracker, N, TestAllocator> init_vec(yacsl::u32  len,
                                                      char const* name) {
-  Vector<SMFTracker, N, TestAllocator> ret;
+  auto ret = Vector<SMFTracker, N, TestAllocator>(len);
   for (yacsl::u32 i = 0; i < len; ++i) {
     ret[i]._name.clear();
     ret[i]._name.printf_to("%s%u", name, i);
@@ -643,32 +610,31 @@ static void test_copy_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
                                               logs.len() - printed,
                                               "copy constructed 'B%zu'\n", i));
     }
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, logs.data());
 
-    logs[0] = '\0';
-    printed = 0;
+    StackArray<char, 256> alloc_logs = {};
+    printed                          = 0;
     if (allocs_eq && len_b > len_a) {
       if (N == 0 || len_b > N) {
-        printed += static_cast<size_t>(snprintf(logs.data(), logs.len(),
-                                                "allocated %zu bytes\n",
-                                                sizeof(SMFTracker) * len_b));
+        printed += static_cast<size_t>(
+            snprintf(alloc_logs.data(), alloc_logs.len(),
+                     "allocated %zu bytes\n", sizeof(SMFTracker) * len_b));
       }
       if (N == 0 || len_a > N) {
-        snprintf(logs.data() + printed, logs.len() - printed,
+        snprintf(alloc_logs.data() + printed, alloc_logs.len() - printed,
                  "deallocated %zu bytes\n", sizeof(SMFTracker) * len_a);
       }
     } else if (!allocs_eq) {
       if (N == 0 || len_a > N) {
-        printed += static_cast<size_t>(snprintf(logs.data(), logs.len(),
-                                                "deallocated %zu bytes\n",
-                                                sizeof(SMFTracker) * len_a));
+        printed += static_cast<size_t>(
+            snprintf(alloc_logs.data(), alloc_logs.len(),
+                     "deallocated %zu bytes\n", sizeof(SMFTracker) * len_a));
       }
       if (N == 0 || len_b > N) {
-        snprintf(logs.data() + printed, logs.len() - printed,
+        snprintf(alloc_logs.data() + printed, alloc_logs.len() - printed,
                  "allocated %zu bytes\n", sizeof(SMFTracker) * len_b);
       }
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, logs.data());
+    check_logs(logs.data(), alloc_logs.data());
   }
 }
 
@@ -725,10 +691,9 @@ static void test_move_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
                                                 "destroyed 'B%zu'\n", i - 1));
       }
     }
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, logs.data());
 
-    logs[0] = '\0';
-    printed = 0;
+    StackArray<char, 256> alloc_logs = {};
+    printed                          = 0;
     if (allocs_eq) {
       // If len_b <= N you can't steal the pointer because vec_b uses the stack
       // buffer.
@@ -736,23 +701,23 @@ static void test_move_assignment(yacsl::u32 len_a, yacsl::u32 len_b,
       // deallocate because dynamic memory wasn't used for vec_a in the first
       // place.
       if (N == 0 || (len_a > N && len_b > N)) {
-        snprintf(logs.data(), logs.len(), "deallocated %zu bytes\n",
+        snprintf(alloc_logs.data(), alloc_logs.len(), "deallocated %zu bytes\n",
                  sizeof(SMFTracker) * len_a);
       }
     } else {
       if (N == 0 || len_a > N) {
-        printed += static_cast<size_t>(snprintf(logs.data(), logs.len(),
-                                                "deallocated %zu bytes\n",
-                                                sizeof(SMFTracker) * len_a));
+        printed += static_cast<size_t>(
+            snprintf(alloc_logs.data(), alloc_logs.len(),
+                     "deallocated %zu bytes\n", sizeof(SMFTracker) * len_a));
       }
       if (N == 0 || len_b > N) {
-        snprintf(logs.data() + printed, logs.len() - printed,
+        snprintf(alloc_logs.data() + printed, alloc_logs.len() - printed,
                  "allocated %zu bytes\n"
                  "deallocated %zu bytes\n",
                  sizeof(SMFTracker) * len_b, sizeof(SMFTracker) * len_b);
       }
     }
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, logs.data());
+    check_logs(logs.data(), alloc_logs.data());
   }
 }
 // NOLINTBEGIN(bugprone-macro-parentheses)

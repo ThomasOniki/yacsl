@@ -21,81 +21,66 @@ static void test_moved_lambda() {
     // NOLINTNEXTLINE(misc-const-correctness)
     auto test1 = SMFTracker("test1");
 
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'test1'\n");
-    clear_logs();
+    check_logs("constructed 'test1'\n");
 
     auto lambda = [test1](int value) { return value * 2; };
 
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'test1'\n");
-    clear_logs();
-
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
+    check_logs("copy constructed 'test1'\n");
 
     yacsl::containers::Function<int(int), 0, TestAllocator> func =
         yacsl::memory::move(lambda);
 
     char buf[64];
     snprintf(buf, 64, "allocated %zu bytes\n", sizeof(SMFTracker));
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, buf);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'allocator'\n"
-                                       "move constructed 'test1 (copy)'\n");
-    clear_logs();
+    check_logs("constructed 'allocator'\n"
+               "move constructed 'test1 (copy)'\n",
+               buf);
 
     EXPECT(func(10) == 20);
   }
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'test1 (copy) (moved)'\n"
-                                     "destroyed 'allocator'\n"
-                                     "destroyed 'test1 (copy)'\n"
-                                     "destroyed 'test1'\n");
 
   char buf[64];
   snprintf(buf, 64, "deallocated %zu bytes\n", sizeof(SMFTracker));
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, buf);
-  clear_logs();
+
+  check_logs("destroyed 'test1 (copy) (moved)'\n"
+             "destroyed 'allocator'\n"
+             "destroyed 'test1 (copy)'\n"
+             "destroyed 'test1'\n",
+             buf);
 }
 
 static void test_copied_lambda() {
   {
     auto const test2 = SMFTracker("test2");
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'test2'\n");
-    clear_logs();
+    check_logs("constructed 'test2'\n");
 
     auto lambda = [test2] { (void)test2; };
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'test2'\n");
-    clear_logs();
-
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
+    check_logs("copy constructed 'test2'\n");
 
     yacsl::containers::Function<void(), sizeof(SMFTracker), TestAllocator> const
         func = lambda;
 
-    EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
-
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'allocator'\n"
-                                       "copy constructed 'test2 (copy)'\n");
-    clear_logs();
+    check_logs("constructed 'allocator'\n"
+               "copy constructed 'test2 (copy)'\n");
   }
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
-
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'test2 (copy) (copy)'\n"
-                                     "destroyed 'allocator'\n"
-                                     "destroyed 'test2 (copy)'\n"
-                                     "destroyed 'test2'\n");
+  check_logs("destroyed 'test2 (copy) (copy)'\n"
+             "destroyed 'allocator'\n"
+             "destroyed 'test2 (copy)'\n"
+             "destroyed 'test2'\n");
 }
 
 static void test_ref_capture_lamdba() {
   {
     auto test3 = SMFTracker("test3");
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'test3'\n");
-    clear_logs();
+    check_logs("constructed 'test3'\n");
 
     auto lambda = [&test3] { (void)test3; };
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
+    check_logs("");
 
     yacsl::containers::Function<void()> const func(lambda);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
+    check_logs("");
   }
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'test3'\n");
+  check_logs("destroyed 'test3'\n");
 }
 
 int main() {

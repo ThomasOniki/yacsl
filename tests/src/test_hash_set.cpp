@@ -4,10 +4,10 @@
 #include "test_utils.hpp"
 #include "yacsl/containers/hash.hpp"
 #include "yacsl/containers/hash_set.hpp"
-#include "yacsl/memory/lifetimes.hpp"
-#include "yacsl/testing/run.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/containers/result.hpp"
+#include "yacsl/memory/lifetimes.hpp"
+#include "yacsl/testing/run.hpp"
 
 using yacsl::containers::HashSet;
 
@@ -39,9 +39,7 @@ static void test_insert() {
 
   map.insert(key1);
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'key1'\n");
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
-  clear_logs();
+  check_logs("copy constructed 'key1'\n");
 
   auto result1 = map.try_insert(yacsl::memory::move(key2));
   EXPECT(result1.is_value());
@@ -49,9 +47,7 @@ static void test_insert() {
     EXPECT_STREQ(result1.value_unchecked().tracker._name.ptr, "key2 (moved)");
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "move constructed 'key2'\n");
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
-  clear_logs();
+  check_logs("move constructed 'key2'\n");
 
   auto result2 = map.try_insert(Key("key2"));
   EXPECT(result2.is_error());
@@ -62,9 +58,8 @@ static void test_insert() {
     }
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'key2'\n"
-                                     "destroyed 'key2'\n");
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
+  check_logs("constructed 'key2'\n"
+             "destroyed 'key2'\n");
 }
 
 static void test_get() {

@@ -84,24 +84,21 @@ struct B {
 static void test_emplace() {
   {
     Union<A, B> test = yacsl::utils::NIL;
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
+    check_logs("");
 
     B const& emplaced = test.emplace<1>(70);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'B'\n");
     EXPECT(emplaced.value == 70);
-    clear_logs();
+    check_logs("constructed 'B'\n");
 
     test.emplace<0>();
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'B'\n"
-                                       "constructed 'A'\n");
-    clear_logs();
+    check_logs("destroyed 'B'\n"
+               "constructed 'A'\n");
 
     test.emplace<A>();
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'A'\n"
-                                       "constructed 'A'\n");
-    clear_logs();
+    check_logs("destroyed 'A'\n"
+               "constructed 'A'\n");
   }
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'A'\n");
+  check_logs("destroyed 'A'\n");
 }
 
 static void test_is_a() {
@@ -150,14 +147,14 @@ static void test_get() {
     EXPECT(test.get<0>().value == 46);
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'A'\n"
-                                     "destroyed 'A'\n"
-                                     "constructed 'A'\n"
-                                     "destroyed 'A'\n"
-                                     "constructed 'B'\n"
-                                     "destroyed 'B'\n"
-                                     "constructed 'A'\n"
-                                     "destroyed 'A'\n");
+  check_logs("constructed 'A'\n"
+             "destroyed 'A'\n"
+             "constructed 'A'\n"
+             "destroyed 'A'\n"
+             "constructed 'B'\n"
+             "destroyed 'B'\n"
+             "constructed 'A'\n"
+             "destroyed 'A'\n");
 }
 
 static void test_visit() {
@@ -190,49 +187,45 @@ static void test_copy() {
   {
     Union<A, B> test1 = yacsl::utils::NIL;
     Union<A, B> test2 = test1;
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
+    check_logs("");
     test1 = test2;
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
+    check_logs("");
     test2.emplace<0>(42);
     test1 = test2;
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'A'\n"
-                                       "copy constructed 'A'\n");
-    clear_logs();
+    check_logs("constructed 'A'\n"
+               "copy constructed 'A'\n");
     Union<A, B> test3 = test1;
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'A (copy)'\n");
-    clear_logs();
+    check_logs("copy constructed 'A (copy)'\n");
     EXPECT(test3.get<0>().value == 42);
   }
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'A (copy) (copy)'\n"
-                                     "destroyed 'A'\n"
-                                     "destroyed 'A (copy)'\n");
+  check_logs("destroyed 'A (copy) (copy)'\n"
+             "destroyed 'A'\n"
+             "destroyed 'A (copy)'\n");
 }
 
 static void test_move() {
   {
     Union<A, B> src0 = yacsl::utils::NIL;
     Union<A, B> dst0 = yacsl::memory::move(src0);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
+    check_logs("");
     Union<A, B> src1 = yacsl::utils::NIL;
     dst0             = yacsl::memory::move(src1);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "");
+    check_logs("");
     Union<A, B> src2 = Union<A, B>::create<A>(42);
     dst0             = yacsl::memory::move(src2);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'A'\n"
-                                       "move constructed 'A'\n"
-                                       "destroyed 'A'\n");
-    clear_logs();
+    check_logs("constructed 'A'\n"
+               "move constructed 'A'\n"
+               "destroyed 'A'\n");
     Union<A, B> src3 = Union<A, B>::create<A>(42);
     Union<A, B> dst1 = yacsl::memory::move(src3);
-    EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'A'\n"
-                                       "move constructed 'A'\n"
-                                       "destroyed 'A'\n");
-    clear_logs();
+    check_logs("constructed 'A'\n"
+               "move constructed 'A'\n"
+               "destroyed 'A'\n");
     EXPECT(dst0.get<0>().value == 42);
     EXPECT(dst1.get<0>().value == 42);
   }
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "destroyed 'A (moved)'\n"
-                                     "destroyed 'A (moved)'\n");
+  check_logs("destroyed 'A (moved)'\n"
+             "destroyed 'A (moved)'\n");
 }
 
 static void test_eq_op() {

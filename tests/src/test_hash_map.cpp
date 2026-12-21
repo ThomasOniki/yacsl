@@ -4,10 +4,10 @@
 #include "test_utils.hpp"
 #include "yacsl/containers/hash.hpp"
 #include "yacsl/containers/hash_map.hpp"
-#include "yacsl/memory/lifetimes.hpp"
-#include "yacsl/testing/run.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/containers/result.hpp"
+#include "yacsl/memory/lifetimes.hpp"
+#include "yacsl/testing/run.hpp"
 
 using yacsl::containers::HashMap;
 
@@ -40,10 +40,8 @@ static void test_insert() {
 
   map.insert(key1, "value1");
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "copy constructed 'key1'\n"
-                                     "constructed 'value1'\n");
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
-  clear_logs();
+  check_logs("copy constructed 'key1'\n"
+             "constructed 'value1'\n");
 
   auto result1 =
       map.try_insert(yacsl::memory::move(key2), SMFTracker("value2"));
@@ -52,12 +50,10 @@ static void test_insert() {
     EXPECT_STREQ(result1.value_unchecked()._name.ptr, "value2 (moved)");
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'value2'\n"
-                                     "move constructed 'key2'\n"
-                                     "move constructed 'value2'\n"
-                                     "destroyed 'value2'\n");
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
-  clear_logs();
+  check_logs("constructed 'value2'\n"
+             "move constructed 'key2'\n"
+             "move constructed 'value2'\n"
+             "destroyed 'value2'\n");
 
   auto result2 = map.try_insert(Key("key2"), SMFTracker("value2"));
   EXPECT(result2.is_error());
@@ -68,11 +64,10 @@ static void test_insert() {
     }
   }
 
-  EXPECT_STREQ(SMFTracker::LOGS.ptr, "constructed 'key2'\n"
-                                     "constructed 'value2'\n"
-                                     "destroyed 'value2'\n"
-                                     "destroyed 'key2'\n");
-  EXPECT_STREQ(TestAllocator::LOGS.ptr, "");
+  check_logs("constructed 'key2'\n"
+             "constructed 'value2'\n"
+             "destroyed 'value2'\n"
+             "destroyed 'key2'\n");
 }
 
 static void test_get() {

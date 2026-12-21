@@ -279,6 +279,12 @@ constexpr void clear_logs() noexcept {
   TestAllocator::PTR_LOGS.clear();
 }
 
+constexpr void check_logs(char const* smf_logs, char const* alloc_logs = "") {
+  EXPECT_STREQ(SMFTracker::LOGS.ptr, smf_logs);
+  EXPECT_STREQ(TestAllocator::LOGS.ptr, alloc_logs);
+  clear_logs();
+}
+
 template <typename F, typename... Args>
 void run_test(char const* name, F&& func, Args&&... args) noexcept {
   printf("Test '%s' started...\n", name);
