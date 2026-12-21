@@ -1,9 +1,12 @@
+#include <stdlib.h>
+
 #include "yacsl/compiler/attributes.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/debug/stack_trace.hpp"
 #include "yacsl/testing/expect.hpp"
 #include "yacsl/testing/run.hpp"
-#include <stdlib.h>
+#include "yacsl/memory/lifetimes.hpp"
+#include "yacsl/ranges/slice.hpp"
 
 YACSL_NOINLINE static int f1(bool /*unused*/, char /*unused*/) {
   yacsl::debug::StackTrace stack_trace = yacsl::debug::StackTrace::current();

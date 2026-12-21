@@ -1,6 +1,8 @@
+#include <stdlib.h>
+
 #include "test_utils.hpp"
 #include "yacsl/testing/run.hpp"
-#include <stdlib.h>
+#include "yacsl/memory/raw_memory.hpp"
 
 static void test_allocator() {
   clear_logs();

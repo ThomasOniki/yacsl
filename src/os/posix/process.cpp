@@ -1,6 +1,15 @@
 #if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
 
 #include "yacsl/os/process.hpp"
+
+#include <spawn.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
+
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/string.hpp"
@@ -11,13 +20,6 @@
 #include "yacsl/os/posix/oflag.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <errno.h>
-#include <limits.h>
-#include <signal.h>
-#include <spawn.h>
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <unistd.h>
 
 #if __has_include(<AvailabilityMacros.h>)
 #include <AvailabilityMacros.h>

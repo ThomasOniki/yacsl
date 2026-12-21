@@ -1,10 +1,10 @@
+#include <stdint.h>
+#include <stdlib.h>
+
 #include "test_utils.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/testing/run.hpp"
-#include <stddef.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
+#include "yacsl/ranges/slice.hpp"
 
 constexpr uint32_t iteration_count = 10000;
 

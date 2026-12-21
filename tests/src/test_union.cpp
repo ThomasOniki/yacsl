@@ -1,10 +1,12 @@
+#include <stdlib.h>
+
 #include "test_utils.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/containers/union.hpp"
 #include "yacsl/meta/same_as.hpp"
 #include "yacsl/testing/run.hpp"
 #include "yacsl/utils/nil.hpp"
-#include <stdlib.h>
+#include "yacsl/memory/lifetimes.hpp"
 
 using yacsl::containers::Union;
 

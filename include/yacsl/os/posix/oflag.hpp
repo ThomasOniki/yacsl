@@ -1,6 +1,10 @@
 #pragma once
 
-#include "yacsl/fs/common.hpp"
+#include "yacsl/type_aliases.hpp"
+
+namespace yacsl::fs {
+enum class OpenFlags : u8;
+}  // namespace yacsl::fs
 
 namespace yacsl::os::posix {
 

@@ -1,5 +1,11 @@
 #ifndef __EMSCRIPTEN__
 
+#include <fcntl.h>
+#include <sys/types.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <stdlib.h>
+
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/stack_storage.hpp"
 #include "yacsl/containers/string.hpp"
@@ -14,18 +20,16 @@
 #include "yacsl/testing/expect.hpp"
 #include "yacsl/testing/run.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <fcntl.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <unistd.h>
+#include "yacsl/containers/result.hpp"
+#include "yacsl/memory/lifetimes.hpp"
 
 #ifdef _WIN32
-#include "yacsl/os/windows/win_err.hpp"
 #include <fileapi.h>
 #include <windows.h>
 #include <winerror.h>
 #include <winnt.h>
+
+#include "yacsl/os/windows/win_err.hpp"
 
 #define O_CLOEXEC _O_NOINHERIT
 #endif

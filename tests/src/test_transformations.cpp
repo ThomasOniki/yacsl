@@ -1,8 +1,9 @@
+#include <stdio.h>
+
 #include "yacsl/math/matrix.hpp"
 #include "yacsl/math/transformations.hpp"
 #include "yacsl/math/vector.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <stdio.h>
 
 using yacsl::f32, yacsl::math::Vec3, yacsl::math::Vec4, yacsl::math::Mat4;
 

@@ -10,6 +10,7 @@
 #include "yacsl/meta/qualifiers.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
+#include "yacsl/fs/path.hpp"
 
 namespace yacsl::fs {
 

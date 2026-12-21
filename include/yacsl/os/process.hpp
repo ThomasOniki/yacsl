@@ -1,6 +1,9 @@
 #pragma once
 
 #ifndef __EMSCRIPTEN__
+
+#include <stdint.h>
+
 #include "yacsl/compiler/attributes.hpp"
 #include "yacsl/compiler/export.hpp"
 #include "yacsl/containers/result.hpp"
@@ -15,7 +18,6 @@
 #include "yacsl/ranges/string_view.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
-#include <stdint.h>
 
 namespace yacsl::os {
 

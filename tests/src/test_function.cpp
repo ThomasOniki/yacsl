@@ -1,9 +1,10 @@
+#include <stdio.h>
+#include <stdlib.h>
+
 #include "test_utils.hpp"
 #include "yacsl/containers/function.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/testing/run.hpp"
-#include <stdio.h>
-#include <stdlib.h>
 
 static void test_function_runs() {
   bool                                ran = false;

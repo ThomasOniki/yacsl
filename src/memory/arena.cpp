@@ -1,8 +1,10 @@
 #include "yacsl/memory/arena.hpp"
+
+#include <stdlib.h>
+
 #include "yacsl/debug/assert.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <stdlib.h>
 
 #if __has_feature(leak_sanitizer) || __has_feature(address_sanitizer)
 #include <sanitizer/lsan_interface.h>

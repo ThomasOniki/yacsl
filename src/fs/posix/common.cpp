@@ -1,12 +1,15 @@
 #ifndef _WIN32
 
 #include "yacsl/fs/common.hpp"
+
+#include <fcntl.h>
+#include <errno.h>
+
 #include "yacsl/containers/result.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/os/posix/errno.hpp"
 #include "yacsl/os/posix/oflag.hpp"
-#include <errno.h>
-#include <fcntl.h>
+#include "yacsl/ranges/string_view.hpp"
 
 namespace yacsl::fs {
 

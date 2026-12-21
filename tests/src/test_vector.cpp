@@ -1,3 +1,6 @@
+#include <stdio.h>
+#include <stdlib.h>
+
 #include "test_utils.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -7,8 +10,6 @@
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/testing/run.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <stdio.h>
-#include <stdlib.h>
 
 using yacsl::containers::Vector;
 

@@ -1,11 +1,12 @@
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 
+#include <unwind.h>
+
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/demangle.hpp"
 #include "yacsl/debug/stack_trace.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include "yacsl/type_aliases.hpp"
-#include <unwind.h>
 
 #define _BSD_SOURCE // NOLINT(bugprone-reserved-identifier)
 #include <dlfcn.h>

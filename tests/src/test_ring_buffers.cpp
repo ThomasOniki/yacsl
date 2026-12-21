@@ -1,9 +1,8 @@
+#include <stdlib.h>
+
 #include "test_utils.hpp"
-#include "yacsl/testing/run.hpp"
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/yacsl.hpp"
-#include <stdio.h>
-#include <stdlib.h>
 
 static constexpr yacsl::usize SLOTS = 64;
 

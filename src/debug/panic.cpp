@@ -1,7 +1,9 @@
 #include "yacsl/debug/panic.hpp"
+
+#include <stdlib.h>
+
 #include "yacsl/containers/string.hpp"
 #include "yacsl/debug/log.hpp"
-#include <stdlib.h>
 
 namespace yacsl::debug {
 

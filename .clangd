@@ -1,13 +1,12 @@
 CompileFlags:
   Add: [-DYACSL_LSP_ONLY]
   Remove: ["-include-pch"]
- 
+Diagnostics:
+  UnusedIncludes: None
+  MissingIncludes: None
+
 ---
 If:
   PathMatch: ["src/.*\\.cpp", "include/.*\\.hpp"]
 CompileFlags:
   Add: [-DYACSL_NO_LIBCPP, -nostdinc++]
----
-
-Diagnostics:
-  UnusedIncludes: Strict
