@@ -5,7 +5,9 @@
 #include "yacsl/memory/allocator_type.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
+#include "yacsl/meta/concepts.hpp"
 #include "yacsl/meta/qualifiers.hpp"
+#include "yacsl/meta/same_as.hpp"
 #include "yacsl/type_aliases.hpp"
 
 namespace yacsl::containers {
@@ -17,15 +19,123 @@ class Function;
 template <typename Ret, typename... Args, usize BufSz, memory::AllocatorType A>
 class Function<Ret(Args...), BufSz, A> {
 public:
-  Function(auto&& func);
+  template <typename F>
+  Function(F&& func)
+    requires(requires(Args... args) {
+              {
+                func(memory::forward<Args>(args)...)
+              } -> meta::ConvertibleTo<Ret>;
+            } && !meta::SameAs<meta::RemoveCVRef<F>, Function>)
+      : _call([](void* data, Args... args) -> Ret {
+          using Func = meta::RemoveReference<F>;
+          return (*static_cast<Func*>(data))(memory::forward<Args>(args)...);
+        }),
+        _smf([](void* pself, SMF smf, void* arg) {
+          using Func = meta::RemoveReference<F>;
+          auto& self = *static_cast<Function*>(pself);
 
-  Function(Function const&)     = delete;
-  Function(Function&&) noexcept = delete;
+          bool alloc = sizeof(Func) > sizeof(u8) * BufSz || alignof(Func) > 8;
 
-  ~Function() noexcept { _cleanup(_data, _allocator); }
+          if (smf == SMF::Destroy) {
+            static_cast<Func*>(self._data)->~Func();
+            if (alloc) {
+              self._allocator.deallocate({.data   = self._data,
+                                          .layout = {
+                                              .size  = sizeof(Func),
+                                              .align = alignof(Func),
+                                          }});
+            }
+            return;
+          }
 
-  Function& operator=(this Function&, Function const&) = delete;
-  Function& operator=(this Function&, Function&&)      = delete;
+          if (smf == SMF::Copy) {
+            if (alloc) {
+              self._data = self._allocator
+                               .allocate({
+                                   .size  = sizeof(Func),
+                                   .align = alignof(Func),
+                               })
+                               .data;
+            }
+          }
+
+          auto func = static_cast<Func*>(self._data);
+          if (smf == SMF::Copy) {
+            memory::construct_at(func, *static_cast<Func const*>(arg));
+          } else if (smf == SMF::Move) {
+            memory::construct_at(func, memory::move(*static_cast<Func*>(arg)));
+            static_cast<Func*>(arg)->~Func();
+          }
+        }) {
+    using Func = meta::RemoveReference<F>;
+
+    if constexpr (sizeof(Func) > sizeof(u8) * BufSz || alignof(Func) > 8) {
+      _data = _allocator
+                  .allocate({
+                      .size  = sizeof(Func),
+                      .align = alignof(Func),
+                  })
+                  .data;
+    }
+    memory::construct_at(static_cast<Func*>(_data), memory::forward<F>(func));
+  }
+
+  ~Function() noexcept {
+    if (_call != nullptr) {
+      _smf(this, SMF::Destroy, nullptr);
+    }
+  }
+
+  Function(Function const& other) noexcept
+      : _allocator(other._allocator), _call(other._call), _smf(other._smf) {
+    if (other._call != nullptr) {
+      _smf(this, SMF::Copy, other._data);
+    }
+  }
+
+  Function(Function&& other) noexcept
+      : _allocator(memory::move(other._allocator)), _call(other._call),
+        _smf(other._smf) {
+    if (other._call != nullptr) {
+      if (other._data == other._fixed_buffer.data()) {
+        _smf(this, SMF::Move, other._data);
+      } else {
+        _data = other._data;
+      }
+      other._call = nullptr;
+    }
+  }
+
+  auto& operator=(this Function& self, Function const& other) noexcept {
+    if (self._call != nullptr) {
+      self._smf(&self, SMF::Destroy, nullptr);
+    }
+    self._allocator = other._allocator;
+    self._call      = other._call;
+    if (other._call != nullptr) {
+      self._smf = other._smf;
+      self._smf(&self, SMF::Copy, other._data);
+    }
+    return self;
+  }
+
+  auto& operator=(this Function& self, Function&& other) noexcept {
+    if (self._call != nullptr) {
+      self._smf(&self, SMF::Destroy, nullptr);
+    }
+    self._allocator = memory::move(other._allocator);
+    self._call      = other._call;
+    if (other._call != nullptr) {
+      self._smf = other._smf;
+      if (other._data == other._fixed_buffer.data()) {
+        self._smf(&self, SMF::Move, other._data);
+      } else {
+        self._data = other._data;
+      }
+      other._call = nullptr;
+    }
+    return self;
+  }
 
   template <typename Self> Ret operator()(this Self&& self, Args... args) {
     return memory::forward<Self>(self)._call(self._data,
@@ -43,42 +153,15 @@ private:
 
   void* _data = _fixed_buffer.data();
 
-  void (*_cleanup)(void* func, A& alloc) = nullptr;
-  Ret (*_call)(void* func, Args... args) = nullptr;
-};
-
-template <typename Ret, typename... Args, usize BufSz, memory::AllocatorType A>
-Function<Ret(Args...), BufSz, A>::Function(auto&& func) {
-  using Func = meta::RemoveReference<decltype(func)>;
-
-  if constexpr (sizeof(Func) > sizeof(u8) * BufSz || alignof(Func) > 8) {
-    _data = _allocator
-                .allocate({
-                    .size  = sizeof(Func),
-                    .align = alignof(Func),
-                })
-                .data;
-
-    _cleanup = [](void* data, A& alloc) {
-      static_cast<Func*>(data)->~Func();
-      alloc.deallocate({
-          .data   = data,
-          .layout = {.size = sizeof(Func), .align = alignof(Func)},
-      });
-    };
-  } else {
-    _cleanup = [](void* data, A& /*allocator*/) {
-      static_cast<Func*>(data)->~Func();
-    };
-  }
-
-  memory::construct_at(static_cast<Func*>(_data),
-                       memory::forward<decltype(func)>(func));
-
-  _call = [](void* data, Args... args) {
-    return (*static_cast<Func*>(data))(memory::forward<Args>(args)...);
+  enum class SMF : u8 {
+    Destroy,
+    Move,
+    Copy,
   };
-}
+
+  Ret (*_call)(void* func, Args... args)        = nullptr;
+  void (*_smf)(void* pself, SMF smf, void* arg) = nullptr;
+};
 
 #ifdef YACSL_LSP_ONLY
 template Function<void(), 0>::Function(decltype([] {})& func);
