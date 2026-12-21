@@ -13,6 +13,7 @@
 #include "yacsl/containers/string.hpp"
 #include "yacsl/containers/structured_bindings.hpp"
 #include "yacsl/containers/tuple.hpp"
+#include "yacsl/containers/union.hpp"
 #include "yacsl/containers/unsigned_result.hpp"
 #include "yacsl/containers/vector.hpp"
 // IWYU pragma: end_exports
