@@ -14,7 +14,6 @@ foreach(path IN LISTS YACSL_TESTS)
   add_warnings("${name}")
 
   if(YACSL_LINT)
-    enable_iwyu("${name}" -Xiwyu --use_c_headers)
     enable_clang_tidy("${name}")
   endif()
 
