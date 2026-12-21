@@ -37,9 +37,9 @@ public:
   constexpr Matrix<T, Cols, Rows, SizeT>
   transpose(this Matrix const& self) noexcept {
     Matrix<T, Cols, Rows, SizeT> ret;
-    for (SizeT row = 0; row < Rows; ++row) {
-      for (SizeT col = 0; col < Cols; ++col) {
-        ret[col, row] = self[row, col];
+    for (SizeT i = 0; i < Rows; ++i) {
+      for (SizeT j = 0; j < Cols; ++j) {
+        ret[j, i] = self[i, j];
       }
     }
     return ret;
