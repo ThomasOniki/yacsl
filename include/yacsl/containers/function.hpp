@@ -80,7 +80,9 @@ public:
     memory::construct_at(static_cast<Func*>(_data), memory::forward<F>(func));
   }
 
-  ~Function() noexcept {
+  constexpr Function() noexcept = default;
+
+  constexpr ~Function() noexcept {
     if (_call != nullptr) {
       _smf(this, SMF::Destroy, nullptr);
     }
