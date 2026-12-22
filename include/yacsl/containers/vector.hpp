@@ -60,6 +60,10 @@ public:
   template <typename... Args>
   constexpr T& push(this Vector& self, Args&&... args);
 
+  constexpr T& push(this Vector& self, T&& value) {
+    return self.push<>(memory::move(value));
+  }
+
   template <meta::RangeLike R>
     requires(requires(R range) {
       { T(*range.begin()) };
