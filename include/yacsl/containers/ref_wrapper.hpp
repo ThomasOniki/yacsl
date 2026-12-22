@@ -9,22 +9,15 @@ template <typename T> class RefWrapper {
 public:
   RefWrapper(T& value YACSL_LIFETIMEBOUND) noexcept : _ptr(&value) {}
 
-  template <typename Self>
-  [[nodiscard]] constexpr auto&&
-  get(this Self&& self YACSL_LIFETIMEBOUND) noexcept {
-    return memory::forward<meta::CopyCVRef<Self&&, T>>(
-        *memory::forward<Self>(self)._ptr);
+  [[nodiscard]] constexpr T& get(this RefWrapper const& self) noexcept {
+    return *self._ptr;
   }
-  template <typename Self>
-  [[nodiscard]] constexpr auto&&
-  operator*(this Self&& self YACSL_LIFETIMEBOUND) {
-    return memory::forward<meta::CopyCVRef<Self&&, T>>(
-        *memory::forward<Self>(self)._ptr);
+  [[nodiscard]] constexpr auto&& operator*(this RefWrapper const& self) {
+    return *self._ptr;
   }
-  template <typename Self>
-  [[nodiscard]] constexpr meta::CopyCV<Self, T>*
-  operator->(this Self&& self YACSL_LIFETIMEBOUND) {
-    return memory::forward<Self>(self)._ptr;
+  [[nodiscard]] constexpr T*
+  operator->(this RefWrapper const& self YACSL_LIFETIMEBOUND) {
+    return self._ptr;
   }
 
 private:
