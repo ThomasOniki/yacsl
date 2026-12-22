@@ -3,20 +3,19 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sched.h>
 
 #include "test_utils.hpp"
+#include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fmt/format_string.hpp"
+#include "yacsl/fs/common.hpp"
 #include "yacsl/fs/file.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/ranges/initializer_list.hpp"
 #include "yacsl/ranges/string_view.hpp"
 #include "yacsl/testing/run.hpp"
 #include "yacsl/type_aliases.hpp"
-#include "yacsl/containers/result.hpp"
-#include "yacsl/fs/common.hpp"
 
 static void check(char const* expected) {
   static constexpr size_t buf_size     = 4096;
@@ -30,14 +29,20 @@ static void check(char const* expected) {
   yacsl::containers::StackArray<char, buf_size> logs = {};
   // NOLINTNEXTLINE(android-cloexec-fopen)
   FILE* file = fopen("test_logs.txt", "rb");
-  assert(file);
+  if (file == nullptr) {
+    fputs(R"(Failed to fopen("test_logs.txt", "rb"))", stderr);
+    abort();
+  }
   (void)fread(logs.data(), sizeof(logs), 1, file);
   // NOLINTNEXTLINE(android-cloexec-fopen)
   (void)fclose(file);
 
   // NOLINTNEXTLINE(android-cloexec-fopen)
   FILE* truncated = fopen("test_logs.txt", "w");
-  assert(truncated);
+  if (truncated == nullptr) {
+    fputs(R"(Failed to fopen("test_logs.txt", "w"))", stderr);
+    abort();
+  }
   // NOLINTNEXTLINE(android-cloexec-fopen)
   (void)fclose(truncated);
 
