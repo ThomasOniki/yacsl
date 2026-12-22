@@ -178,19 +178,19 @@ public:
   }
 
   [[nodiscard]] constexpr Slice without_prefix(this Slice self,
-                                               usize      len) noexcept {
-    return {self._data + len, self._len - len};
+                                               SizeT      len) noexcept {
+    return {self._data + len, static_cast<SizeT>(self._len - len)};
   }
   [[nodiscard]] constexpr Slice without_suffix(this Slice self,
-                                               usize      len) noexcept {
-    return {self._data, self._len - len};
+                                               SizeT      len) noexcept {
+    return {self._data, static_cast<SizeT>(self._len - len)};
   }
 
-  constexpr void remove_prefix(this Slice& self, usize len) noexcept {
+  constexpr void remove_prefix(this Slice& self, SizeT len) noexcept {
     self._data += len;
     self._len -= len;
   }
-  constexpr void remove_suffix(this Slice& self, usize len) noexcept {
+  constexpr void remove_suffix(this Slice& self, SizeT len) noexcept {
     self._len -= len;
   }
 
