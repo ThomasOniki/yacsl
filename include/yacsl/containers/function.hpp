@@ -151,7 +151,7 @@ public:
 private:
   YACSL_NO_UNIQUE_ADDRESS A _allocator;
 
-  alignas(8) YACSL_NO_UNIQUE_ADDRESS StackArray<u8, BufSz, usize> _fixed_buffer;
+  YACSL_NO_UNIQUE_ADDRESS StackArray<u8, BufSz, usize> _fixed_buffer = {};
 
   void* _data = _fixed_buffer.data();
 
