@@ -147,6 +147,45 @@ public:
     return {self.end(), len};
   }
 
+  [[nodiscard]] constexpr bool contains(this GenericStringView self,
+                                        GenericStringView      other) noexcept {
+    if (other._len > self._len) {
+      return false;
+    }
+    for (SizeT i = 0; i <= self._len - other._len; ++i) {
+      if (self.subview(i, other._len) == other) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  [[nodiscard]] constexpr bool contains(this GenericStringView self,
+                                        T                      chr) noexcept {
+    return self.contains({&chr, 1});
+  }
+
+  constexpr GenericStringView
+  remove_leading_whitespace(this GenericStringView& self) noexcept {
+    char const* old_begin = self._data;
+    while (self.first() == ' ' || self.first() == '\t' ||
+           self.first() == '\v' || self.first() == '\n' ||
+           self.first() == '\r' || self.first() == '\f') {
+      self.remove_prefix(1);
+    }
+    return {old_begin, self._data};
+  }
+
+  constexpr GenericStringView
+  remove_trailing_whitespace(this GenericStringView& self) noexcept {
+    char const* old_begin = self._data;
+    while (self.last() == ' ' || self.last() == '\t' || self.last() == '\v' ||
+           self.last() == '\n' || self.last() == '\r' || self.last() == '\f') {
+      self.remove_suffix(1);
+    }
+    return {old_begin, self._data};
+  }
+
   constexpr bool remove_prefix(this GenericStringView& self,
                                GenericStringView       prefix) noexcept {
     if (self.starts_with(prefix)) {
