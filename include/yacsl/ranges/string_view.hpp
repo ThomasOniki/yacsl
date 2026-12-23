@@ -166,6 +166,28 @@ public:
   }
 
   constexpr GenericStringView
+  remove_leading_chars_in_set(this GenericStringView& self,
+                              GenericStringView       set) noexcept {
+    SizeT removed = 0;
+    while (set.contains(self.first())) {
+      self.remove_prefix(1);
+      ++removed;
+    }
+    return {self._data - removed, removed};
+  }
+
+  constexpr GenericStringView
+  remove_trailing_chars_in_set(this GenericStringView& self,
+                               GenericStringView       set) noexcept {
+    SizeT removed = 0;
+    while (set.contains(self.last())) {
+      self.remove_suffix(1);
+      ++removed;
+    }
+    return {self._data - removed, removed};
+  }
+
+  constexpr GenericStringView
   remove_leading_whitespace(this GenericStringView& self) noexcept {
     char const* old_begin = self._data;
     while (self.first() == ' ' || self.first() == '\t' ||
