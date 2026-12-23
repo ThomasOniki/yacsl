@@ -233,6 +233,17 @@ public:
     return memory::forward<F>(func)(memory::forward<Self>(self).get_value());
   }
 
+  [[nodiscard]] constexpr bool operator==(this Result const& self,
+                                          Result const&      other) noexcept {
+    if (self._is_error != other._is_error) {
+      return false;
+    }
+    if (!self._is_error) {
+      return self._value == other._value;
+    }
+    return self._error == other._error;
+  }
+
 private:
   template <typename Self> void destroy(this Self&& self) noexcept {
     if (self._is_error) [[unlikely]] {
