@@ -33,6 +33,19 @@ template <> constexpr double pow(double num, double exp) noexcept {
   return ::pow(num, exp);
 }
 
+template <typename T> constexpr T mod(T num, T mod) noexcept {
+  return num % mod;
+}
+
+template <> constexpr float mod(float num, float mod) noexcept {
+  float integral = 0.0F;
+  return ::modff(num / mod, &integral) * mod;
+}
+template <> constexpr double mod(double num, double mod) noexcept {
+  double integral = 0.0;
+  return ::modf(num / mod, &integral) * mod;
+}
+
 template <typename T> constexpr T abs(T const& value) noexcept {
   return value >= 0 ? value : -value;
 }
