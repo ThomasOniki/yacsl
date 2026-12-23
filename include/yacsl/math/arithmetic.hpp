@@ -24,6 +24,11 @@ template <typename T> constexpr T pow16(u32 exp) noexcept {
   return 1 << 4 * exp;
 }
 
+template <typename T> constexpr T pow10(T exp) noexcept;
+
+template <> constexpr float  pow10(float exp) noexcept { return ::pow10f(exp); }
+template <> constexpr double pow10(double exp) noexcept { return ::pow10(exp); }
+
 template <typename T> constexpr T pow(T num, T exp) noexcept;
 
 template <> constexpr float pow(float num, float exp) noexcept {
