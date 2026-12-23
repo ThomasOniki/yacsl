@@ -36,10 +36,11 @@ private:
 
 public:
   template <meta::MaybeCVRef<E> Err>
-  Result(Err&& error) : Result(ErrorTag{}, memory::forward<Err>(error)) {}
-  template <typename... Args>
-  Result(Args&&... args) : Result(ValueTag{}, memory::forward<Args>(args)...) {}
-  Result(T&& value) : Result(ValueTag{}, memory::move(value)) {}
+  Result(Err&& err) : _error(memory::forward<Err>(err)), _is_error(true) {}
+  Result(T const& value)
+    requires(!meta::ReferenceType<T>)
+      : _value(value) {}
+  Result(T&& value) : _value(memory::move(value)) {}
 
   template <typename... Args> static Result new_error(Args&&... args) {
     return Result(ErrorTag{}, memory::forward<Args>(args)...);
