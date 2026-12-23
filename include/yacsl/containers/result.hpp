@@ -39,6 +39,7 @@ public:
   Result(Err&& error) : Result(ErrorTag{}, memory::forward<Err>(error)) {}
   template <typename... Args>
   Result(Args&&... args) : Result(ValueTag{}, memory::forward<Args>(args)...) {}
+  Result(T&& value) : Result(ValueTag{}, memory::move(value)) {}
 
   template <typename... Args> static Result new_error(Args&&... args) {
     return Result(ErrorTag{}, memory::forward<Args>(args)...);
