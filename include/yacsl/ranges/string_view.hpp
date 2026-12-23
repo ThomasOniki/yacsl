@@ -122,14 +122,16 @@ public:
     return {self._data, self._len - len};
   }
 
-  constexpr void remove_prefix(this GenericStringView& self,
-                               usize                   len) noexcept {
+  constexpr GenericStringView remove_prefix(this GenericStringView& self,
+                                            usize len) noexcept {
     self._data += len;
     self._len -= len;
+    return {self._data - len, len};
   }
-  constexpr void remove_suffix(this GenericStringView& self,
-                               usize                   len) noexcept {
+  constexpr GenericStringView remove_suffix(this GenericStringView& self,
+                                            usize len) noexcept {
     self._len -= len;
+    return {self.end(), len};
   }
 
   constexpr bool remove_prefix(this GenericStringView& self,

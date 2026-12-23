@@ -186,12 +186,14 @@ public:
     return {self._data, static_cast<SizeT>(self._len - len)};
   }
 
-  constexpr void remove_prefix(this Slice& self, SizeT len) noexcept {
+  constexpr Slice remove_prefix(this Slice& self, SizeT len) noexcept {
     self._data += len;
     self._len -= len;
+    return {self._data - len, len};
   }
-  constexpr void remove_suffix(this Slice& self, SizeT len) noexcept {
+  constexpr Slice remove_suffix(this Slice& self, SizeT len) noexcept {
     self._len -= len;
+    return {self.end(), len};
   }
 
   constexpr bool remove_prefix(this Slice& self, Slice prefix) noexcept {
