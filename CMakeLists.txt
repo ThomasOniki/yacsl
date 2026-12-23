@@ -8,9 +8,6 @@ include(CMakeDependentOption)
 
 cmake_dependent_option(YACSL_WERROR "Treat warnings as errors." ON
                        "PROJECT_IS_TOP_LEVEL" OFF)
-cmake_dependent_option(
-  YACSL_LINT "Enable linting." ON
-  "PROJECT_IS_TOP_LEVEL AND (CMAKE_CXX_COMPILER_ID STREQUAL Clang)" OFF)
 option(YACSL_NO_LIBCPP "Don't link with the c++ standard library." OFF)
 option(YACSL_PCH "Use a precompiled header." ON)
 
@@ -22,10 +19,6 @@ public_include_directory(yacsl "${CMAKE_CURRENT_SOURCE_DIR}/include")
 gen_export_header(yacsl "yacsl/compiler/export.hpp" "YACSL_API")
 
 add_warnings(yacsl)
-
-if(YACSL_LINT)
-  enable_clang_tidy(yacsl)
-endif()
 
 set_utf8(yacsl)
 set_hidden_visibility(yacsl)

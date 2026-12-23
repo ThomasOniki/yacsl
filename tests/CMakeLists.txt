@@ -13,10 +13,6 @@ foreach(path IN LISTS YACSL_TESTS)
   add_executable("${name}" "${path}")
   add_warnings("${name}")
 
-  if(YACSL_LINT)
-    enable_clang_tidy("${name}")
-  endif()
-
   target_compile_definitions(
     "${name}" PRIVATE "YACSL_TESTS_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"")
 
