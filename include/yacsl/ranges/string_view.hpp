@@ -122,6 +122,19 @@ public:
     return {self._data, self._len - len};
   }
 
+  [[nodiscard]] constexpr GenericStringView
+  without_leading_whitespace(this GenericStringView self) noexcept {
+    GenericStringView ret = self;
+    ret.remove_leading_whitespace();
+    return ret;
+  }
+  [[nodiscard]] constexpr GenericStringView
+  without_trailing_whitespace(this GenericStringView self) noexcept {
+    GenericStringView ret = self;
+    ret.remove_trailing_whitespace();
+    return ret;
+  }
+
   constexpr GenericStringView remove_prefix(this GenericStringView& self,
                                             usize len) noexcept {
     self._data += len;
