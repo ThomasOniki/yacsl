@@ -97,7 +97,17 @@ public:
   }
 
 private:
-  YACSL_NO_UNIQUE_ADDRESS alignas(T) StackArray<u8, N * sizeof(T)> _data;
+  // permits T to be unqualified if N == 0
+  template <usize M> struct Props {
+    static constexpr u32   VALUE = M * sizeof(T);
+    static constexpr usize ALIGN = alignof(T);
+  };
+  template <> struct Props<0> {
+    static constexpr u32   VALUE = 0;
+    static constexpr usize ALIGN = 1;
+  };
+  YACSL_NO_UNIQUE_ADDRESS alignas(Props<N>::ALIGN)
+      StackArray<u8, Props<N>::VALUE> _data;
 };
 
 } // namespace yacsl::containers
