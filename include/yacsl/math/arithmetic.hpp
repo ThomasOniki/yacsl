@@ -1,17 +1,10 @@
 #pragma once
 
+#include "yacsl/meta/concepts.hpp"
 #include "yacsl/type_aliases.hpp"
 #include <math.h>
 
 namespace yacsl::math {
-
-template <typename T> constexpr T pow10(u32 exp) noexcept {
-  T ret = 1;
-  for (u32 i = 0; i < exp; ++i) {
-    ret = static_cast<T>(ret * 10);
-  }
-  return ret;
-}
 
 template <typename T> constexpr T pow2(u32 exp) noexcept { return 1 << exp; }
 template <typename T> constexpr T pow4(u32 exp) noexcept {
@@ -24,10 +17,24 @@ template <typename T> constexpr T pow16(u32 exp) noexcept {
   return 1 << 4 * exp;
 }
 
-template <typename T> constexpr T pow10(T exp) noexcept;
-
-template <> constexpr float  pow10(float exp) noexcept { return ::pow10f(exp); }
-template <> constexpr double pow10(double exp) noexcept { return ::pow10(exp); }
+template <typename T, typename U> constexpr T pow10(U exp) noexcept {
+  if constexpr (meta::Integral<U>) {
+    if (exp < 0) {
+      return 1 / pow10<U>(-exp);
+    }
+    T ret = 1;
+    for (U i = 0; i < exp; ++i) {
+      ret = static_cast<T>(ret * 10);
+    }
+    return ret;
+  }
+  if constexpr (meta::SameAs<T, float>) {
+    return ::pow10f(static_cast<float>(exp));
+  }
+  if constexpr (meta::SameAs<T, double>) {
+    return ::pow10(static_cast<double>(exp));
+  }
+}
 
 template <typename T> constexpr T pow(T num, T exp) noexcept;
 
