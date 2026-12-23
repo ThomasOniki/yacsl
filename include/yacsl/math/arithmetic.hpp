@@ -20,7 +20,7 @@ template <typename T> constexpr T pow16(u32 exp) noexcept {
 template <typename T, typename U> constexpr T pow10(U exp) noexcept {
   if constexpr (meta::Integral<U>) {
     if (exp < 0) {
-      return 1 / pow10<U>(-exp);
+      return static_cast<T>(1 / pow10<T, U>(-exp));
     }
     T ret = 1;
     for (U i = 0; i < exp; ++i) {
