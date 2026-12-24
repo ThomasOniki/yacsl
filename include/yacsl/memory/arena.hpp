@@ -36,6 +36,7 @@ public:
   }
   Arena& operator=(this Arena& self YACSL_LIFETIMEBOUND,
                    Arena&&          other) noexcept {
+    self.free_all();
     self._begin            = other._begin;
     self._end              = other._end;
     self._ptr              = other._ptr;
@@ -126,6 +127,8 @@ public:
     rhs       = move(tmp);
   }
 
+  void free_all(this Arena& self) noexcept YACSL_API;
+
 public:
   class Scope {
   public:
@@ -144,7 +147,6 @@ public:
 
 private:
   void reserve(this Arena& self, usize capacity) noexcept YACSL_API;
-  void free_all(this Arena& self) noexcept YACSL_API;
 
 private:
   uptr  _begin            = 0;
