@@ -108,7 +108,8 @@ char* write_char(YACSL_LIFETIMEBOUND char* buf, T chr) {
   return write_char4(buf, static_cast<char32_t>(chr));
 }
 
-template <meta::Character T> void write_char(containers::String* buf, T chr) {
+template <meta::Character T, usize N, typename A, typename SizeT>
+void write_char(containers::GenericString<char, N, A, SizeT>* buf, T chr) {
   if (sizeof(T) == 1 || chr < 0x80) {
     write_char1(buf->grow(1), static_cast<char8_t>(chr));
   } else if (chr < 0x800) {
@@ -180,9 +181,9 @@ void write_string(char* buf, ranges::GenericStringView<T, usize> str) {
   }
 }
 
-template <meta::Character T>
-void write_string(containers::String*                 buf,
-                  ranges::GenericStringView<T, usize> str) {
+template <meta::Character T, usize N, typename A, typename SizeT>
+void write_string(containers::GenericString<char, N, A, SizeT>* buf,
+                  ranges::GenericStringView<T, usize>           str) {
   if constexpr (sizeof(T) == 1) {
     memory::copy(str.bytes(), reinterpret_cast<u8*>(buf->grow(str.len())));
     return;
