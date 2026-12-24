@@ -21,6 +21,7 @@ template <typename K, typename V, usize N = 0,
           HashType<K>           H = Hash<K, usize>, typename SizeT = usize>
 class HashMap {
 public:
+  constexpr HashMap() noexcept = default;
   constexpr explicit HashMap(SizeT capacity, A const& allocator = A()) noexcept
       : _nodes(capacity, utils::NIL, allocator) {}
 
@@ -220,7 +221,7 @@ public:
   };
 
 private:
-  Nodes                     _nodes;
+  Nodes                     _nodes      = Nodes(16);
   SizeT                     _pair_count = 0;
   YACSL_NO_UNIQUE_ADDRESS H _hash;
 };
