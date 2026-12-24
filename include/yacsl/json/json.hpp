@@ -3,6 +3,7 @@
 #include "yacsl/containers/hash.hpp"
 #include "yacsl/containers/hash_map.hpp"
 #include "yacsl/containers/result.hpp"
+#include "yacsl/containers/stack_array.hpp"
 #include "yacsl/containers/string.hpp"
 #include "yacsl/containers/union.hpp"
 #include "yacsl/containers/vector.hpp"
@@ -43,6 +44,7 @@ enum class ParseError : u8 {
   ExpectedQuote,
   ExpectedDigit,
   ExpectedComma,
+  ExpectedBackslash,
 };
 
 static constexpr ranges::GenericStringView<char> WHITESPACE = " \n\r\t";
@@ -174,6 +176,72 @@ parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept {
 }
 
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
+constexpr containers::Result<String<A, SizeT>, ParseError>
+parse_escape(ranges::GenericStringView<char, SizeT>* json) noexcept {
+  auto old_json = *json;
+  if (json->len() == 0) {
+    return ParseError::Truncated;
+  }
+  if (json->remove_first() != '\\') {
+    *json = old_json;
+    return ParseError::ExpectedDigit;
+  }
+  if (json->len() == 0) {
+    return ParseError::Truncated;
+  }
+
+  char chr = json->remove_first();
+  switch (chr) {
+  case '\"':
+    return String<A, SizeT>("\"");
+  case '\\':
+    return String<A, SizeT>("\\");
+  case '/':
+    return String<A, SizeT>("/");
+  case 'b':
+    return String<A, SizeT>("\b");
+  case 'f':
+    return String<A, SizeT>("\f");
+  case 'n':
+    return String<A, SizeT>("\n");
+  case 'r':
+    return String<A, SizeT>("\r");
+  case 't':
+    return String<A, SizeT>("\t");
+  case 'u': {
+    if (json->len() < 4) [[unlikely]] {
+      *json = old_json;
+      return ParseError::InvalidEscape;
+    }
+    auto hex = json->remove_prefix(4);
+
+    containers::StackArray<int, 4> hexits = {};
+    for (u32 i = 0; i < 4; ++i) {
+      chr = hex[i];
+      if (chr >= '0' && chr < '9') [[likely]] {
+        hexits[i] = chr - '0';
+      } else if (chr >= 'A' && chr <= 'F') {
+        hexits[i] = 10 + chr - 'A';
+      } else if (chr >= 'a' && chr <= 'f') {
+        hexits[i] = 10 + chr - 'a';
+      } else [[unlikely]] {
+        *json = old_json;
+        return ParseError::InvalidEscape;
+      }
+    };
+    String<A, SizeT> buf;
+    fmt::write_char(&buf, static_cast<char16_t>(hexits[0] * 0x1000 +
+                                                hexits[1] * 0x100 +
+                                                hexits[2] * 0x10 + hexits[3]));
+    return buf;
+  } break;
+  [[unlikely]] default:
+    *json = old_json;
+    return ParseError::InvalidEscape;
+  }
+}
+
+template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 constexpr containers::Result<typename Value<A, SizeT>::String, ParseError>
 parse_string(ranges::GenericStringView<char, SizeT>* json) noexcept {
   auto old_json = *json;
@@ -184,83 +252,29 @@ parse_string(ranges::GenericStringView<char, SizeT>* json) noexcept {
   if (json->first() != '"') [[unlikely]] {
     return ParseError::ExpectedQuote;
   }
-
   json->remove_first();
-  typename Value<A, SizeT>::String str;
-  for (char chr = json->remove_first(); chr != '"';
-       chr      = json->remove_first()) {
+
+  String<A, SizeT> str;
+  while (json->first() != '"') {
     if (json->len() == 0) [[unlikely]] {
       *json = old_json;
       return ParseError::Truncated;
     }
+    char chr = json->first();
     if (chr == '\\') {
-      chr = json->remove_first();
-      if (json->len() == 0) [[unlikely]] {
+      auto parsed = parse_escape(json);
+      if (parsed.is_error()) [[unlikely]] {
         *json = old_json;
-        return ParseError::Truncated;
+        return parsed.error_unchecked();
       }
-      switch (chr) {
-      case '\"':
-        str += '\"';
-        break;
-      case '\\':
-        str += '\\';
-        break;
-      case '/':
-        str += '/';
-        break;
-      case 'b':
-        str += '\b';
-        break;
-      case 'f':
-        str += '\f';
-        break;
-      case 'n':
-        str += '\n';
-        break;
-      case 'r':
-        str += '\r';
-        break;
-      case 't':
-        str += '\t';
-        break;
-      case 'u': {
-        if (json->len() <= 4) [[unlikely]] {
-          *json = old_json;
-          return ParseError::Truncated;
-        }
-        auto hex     = json->remove_prefix(4);
-        auto fromhex = [](char chr) {
-          if (chr >= '0' && chr < '9') [[likely]] {
-            return chr - '0';
-          }
-          if (chr >= 'A' && chr <= 'F') {
-            return 10 + chr - 'A';
-          }
-          if (chr >= 'a' && chr <= 'f') {
-            return 10 + chr - 'a';
-          }
-          return -1;
-        };
-        int ch0 = fromhex(hex[0]);
-        int ch1 = fromhex(hex[1]);
-        int ch2 = fromhex(hex[2]);
-        int ch3 = fromhex(hex[3]);
-        if (ch0 == -1 || ch1 == -1 || ch2 == -1 || ch3 == -1) {
-          *json = old_json;
-          return ParseError::InvalidEscape;
-        }
-        fmt::write_char(&str, static_cast<char16_t>(ch0 * 0x1000 + ch1 * 0x100 +
-                                                    ch2 * 0x10 + ch3));
-      } break;
-      [[unlikely]] default:
-        *json = old_json;
-        return ParseError::InvalidEscape;
-      }
+      str += parsed.value_unchecked();
     } else {
       str += chr;
+      json->remove_first();
     }
   }
+
+  json->remove_first();
 
   return str;
 }

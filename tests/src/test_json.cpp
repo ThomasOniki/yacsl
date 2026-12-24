@@ -122,7 +122,7 @@ static void test_parse_string() {
   expect_eq(json, R"("\z")");
 
   json = R"("\u123")";
-  expect_eq(parse_string(&json), ParseError::Truncated);
+  expect_eq(parse_string(&json), ParseError::InvalidEscape);
   expect_eq(json, R"("\u123")");
 
   json = R"("\u123NOT HEX")";
