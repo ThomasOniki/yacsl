@@ -120,6 +120,12 @@ public:
     return &self == &other;
   }
 
+  friend constexpr void swap(Arena& lhs, Arena& rhs) noexcept {
+    Arena tmp = move(lhs);
+    lhs       = move(rhs);
+    rhs       = move(tmp);
+  }
+
 public:
   class Scope {
   public:
