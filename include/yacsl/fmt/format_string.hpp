@@ -45,14 +45,14 @@ public:
   }
 
   template <typename... FmtArgs>
-  static void format_to(containers::String& buf, FormatStringImpl const& fmt,
+  static void format_to(containers::String* buf, FormatStringImpl const& fmt,
                         FmtArgs&&... args) {
     (..., [&] {
-      buf += fmt._segments[Indices];
+      *buf += fmt._segments[Indices];
       fmt._formatters.template get<Indices>().format(
           buf, memory::forward<FmtArgs>(args));
     }());
-    buf += fmt._segments[sizeof...(Args)];
+    *buf += fmt._segments[sizeof...(Args)];
   }
 
   [[nodiscard]] constexpr debug::SourceLocation const&
@@ -78,8 +78,8 @@ public:
       debug::SourceLocation location = debug::SourceLocation::current())
       : _location(location), _msg{msg} {}
 
-  static void format_to(containers::String& buf, FormatStringImpl const& fmt) {
-    buf += fmt._msg;
+  static void format_to(containers::String* buf, FormatStringImpl const& fmt) {
+    *buf += fmt._msg;
   }
 
   [[nodiscard]] constexpr debug::SourceLocation const&
@@ -105,7 +105,7 @@ using FormatString =
                              meta::RemoveCVRef<Args>...>::TypeIdentity;
 
 template <typename... Args>
-void format_to(containers::String& buf, FormatString<Args...> const& fmt,
+void format_to(containers::String* buf, FormatString<Args...> const& fmt,
                Args&&... args) {
   FormatString<Args...>::format_to(buf, fmt, memory::forward<Args>(args)...);
 }
@@ -113,7 +113,7 @@ void format_to(containers::String& buf, FormatString<Args...> const& fmt,
 template <typename... Args>
 containers::String format(FormatString<Args...> const& fmt, Args&&... args) {
   containers::String buf;
-  FormatString<Args...>::format_to(buf, fmt, memory::forward<Args>(args)...);
+  FormatString<Args...>::format_to(&buf, fmt, memory::forward<Args>(args)...);
   return buf;
 }
 

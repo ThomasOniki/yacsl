@@ -41,7 +41,7 @@ public:
   }
 
   void format_to(this StackTrace const& self,
-                 containers::String&    buf) noexcept {
+                 containers::String*    buf) noexcept {
     self.compute_entries();
     for (usize i = 1; i < self._entries.len(); ++i) {
       fmt::format_to(buf, "#{} {} in {} ({}+{#x})\n", i,
@@ -53,7 +53,7 @@ public:
   }
   containers::String format(this StackTrace const& self) noexcept {
     containers::String buf;
-    self.format_to(buf);
+    self.format_to(&buf);
     return buf;
   }
 
@@ -73,9 +73,9 @@ public:
     return parser.end_parse();
   }
 
-  void format(this Formatter /*self*/, containers::String& buffer,
+  void format(this Formatter /*self*/, containers::String* buf,
               debug::StackTrace const& stacktrace) {
-    stacktrace.format_to(buffer);
+    stacktrace.format_to(buf);
   }
 };
 

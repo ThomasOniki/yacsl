@@ -83,45 +83,45 @@ char* write_debug_char(YACSL_LIFETIMEBOUND char* buf, T chr) {
   return _write_debug_char_below0x20(buf, static_cast<char>(uchr));
 }
 
-inline void _write_debug_char_below0x20(containers::String& buf, char chr) {
+inline void _write_debug_char_below0x20(containers::String* buf, char chr) {
   char* str = nullptr;
   switch (chr) {
   case '\n':
-    str    = buf.grow(2);
+    str    = buf->grow(2);
     str[0] = '\\';
     str[1] = 'n';
     break;
   case '\0':
-    str    = buf.grow(2);
+    str    = buf->grow(2);
     str[0] = '\\';
     str[1] = '0';
     break;
   case '\t':
-    str    = buf.grow(2);
+    str    = buf->grow(2);
     str[0] = '\\';
     str[1] = 't';
     break;
   case '\r':
-    str    = buf.grow(2);
+    str    = buf->grow(2);
     str[0] = '\\';
     str[1] = 'r';
     break;
   case '':
-    str    = buf.grow(2);
+    str    = buf->grow(2);
     str[0] = '\\';
     str[1] = 'v';
     break;
   default:
     if (chr < 0x10) {
       static constexpr ranges::StringView hex_digits = "0123456789abcdef";
-      str                                            = buf.grow(3);
+      str                                            = buf->grow(3);
       str[0]                                         = '\\';
       str[1]                                         = 'x';
       str[2] = hex_digits[static_cast<u8>(chr)];
     } else {
       static constexpr ranges::StringView table =
           "101112131415161718191a1b1c1d1e1f";
-      str    = buf.grow(4);
+      str    = buf->grow(4);
       str[0] = '\\';
       str[1] = 'x';
       memory::copy({&table[static_cast<usize>(chr - 0x10) * 2], 2}, str + 2);
@@ -130,7 +130,7 @@ inline void _write_debug_char_below0x20(containers::String& buf, char chr) {
 }
 
 template <meta::Character T>
-void write_debug_char(containers::String& buf, T chr) {
+void write_debug_char(containers::String* buf, T chr) {
   // For some reason clang-tidy's warning about casting [signed] char to
   // unsigned types other than u8 also applies to wchar_t, but you can't cast
   // a wchar to u8 like it suggests if you don't want to lose precision.
@@ -139,7 +139,7 @@ void write_debug_char(containers::String& buf, T chr) {
   if (uchr >= 0x20) {
     if (uchr == 0x7F) {
       using ranges::operator""_sv;
-      memory::copy("\x7F"_sv.slice(), buf.grow(4));
+      memory::copy("\x7F"_sv.slice(), buf->grow(4));
     } else {
       write_char(buf, chr);
     }
@@ -158,7 +158,7 @@ void write_debug_string(char* buf, ranges::GenericStringView<T, usize> str) {
   *buf = '"';
 }
 template <meta::Character T>
-void write_debug_string(containers::String&                 buf,
+void write_debug_string(containers::String*                 buf,
                         ranges::GenericStringView<T, usize> str) {
   buf += '"';
   for (T const chr : str) {
@@ -168,7 +168,7 @@ void write_debug_string(containers::String&                 buf,
 }
 
 template <bool IsDebug, meta::Character T>
-void write_maybe_debug_string(containers::String&                 buf,
+void write_maybe_debug_string(containers::String*                 buf,
                               ranges::GenericStringView<T, usize> str) {
   if constexpr (IsDebug) {
     write_debug_string(buf, str);

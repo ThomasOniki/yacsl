@@ -27,10 +27,10 @@ public:
                               char const* fmt) noexcept {
     return fmt + 2;
   }
-  void format(this Formatter const& /*self*/, containers::String& buf,
+  void format(this Formatter const& /*self*/, containers::String* buf,
               T const& value) noexcept {
-    buf += meta::TYPE_STRING<T>;
-    buf += " at ";
+    *buf += meta::TYPE_STRING<T>;
+    *buf += " at ";
     itoa(buf, reinterpret_cast<uptr>(&value), "0123456789abcdef");
   }
 };
@@ -64,7 +64,7 @@ public:
     return parser.end_parse();
   }
 
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               T value) noexcept {
     PaddingOptions opts = {
         .width = self._width,
@@ -136,7 +136,7 @@ public:
 
 private:
   template <containers::NTTPString Charset, containers::NTTPString Prefix>
-  void format_with_sign(this Formatter const& self, containers::String& buf,
+  void format_with_sign(this Formatter const& self, containers::String* buf,
                         T value, PaddingOptions opts) noexcept {
     switch (self._sign) {
     case FormatStringParser::Sign::Normal:
@@ -157,7 +157,7 @@ private:
 public:
   template <containers::NTTPString Charset, containers::NTTPString Prefix,
             containers::NTTPString Plus = "">
-  static void format_with_prefix_after_sign(containers::String& buf, T value,
+  static void format_with_prefix_after_sign(containers::String* buf, T value,
                                             PaddingOptions opts) noexcept {
     if constexpr (meta::UnsignedIntegral<T>) {
       pad_integral<Charset, containers::cat_nttpstrings<Plus, Prefix>>(
@@ -207,7 +207,7 @@ public:
     return parser.end_parse();
   }
 
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               bool value) noexcept {
     using yacsl::ranges::operator""_sv;
     PaddingOptions const opts{
@@ -256,7 +256,7 @@ public:
     return parser.end_parse();
   }
 
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               T value) noexcept {
     if (self._align == FormatStringParser::Align::Right) {
       if (value >= 0) {
@@ -277,7 +277,7 @@ public:
                 .align = self._align,
             });
       }
-      buf.append('.');
+      buf->append('.');
       auto const pow10 = math::pow10<T>(self._precision);
       pad_integral(
           buf,
@@ -316,7 +316,7 @@ public:
     return parser.end_parse();
   }
 
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               T const* ptr) noexcept {
     PaddingOptions const opts{
         .width = self._width,
@@ -348,7 +348,7 @@ public:
     return parser.end_parse();
   }
 
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               ranges::GenericStringView<T, SizeT> str) noexcept {
     PaddingOptions const opts{
         .width = self._width,
@@ -385,7 +385,7 @@ public:
   constexpr char const* parse(this Formatter& self, char const* fmt) noexcept {
     return self._impl.parse(fmt);
   }
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               ranges::Slice<T, SizeT> str) noexcept {
     return self._impl.format(buf, {str.data(), str.len()});
   }
@@ -409,7 +409,7 @@ public:
     return parser.end_parse();
   }
 
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               T const* str) noexcept {
     PaddingOptions const opts{
         .width = self._width,
@@ -445,7 +445,7 @@ public:
   constexpr char const* parse(this Formatter& self, char const* fmt) noexcept {
     return self._impl.parse(fmt);
   }
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               containers::GenericString<T, N, A, SizeT> const& str) noexcept {
     return self._impl.format(buf, str.view());
   }
@@ -459,7 +459,7 @@ public:
   constexpr char const* parse(this Formatter& self, char const* fmt) noexcept {
     return self._impl.parse(fmt);
   }
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               T const (&str)[N]) noexcept {
     return self._impl.format(
         buf, ranges::GenericStringView(static_cast<T const*>(str), N - 1));
@@ -474,7 +474,7 @@ public:
   constexpr char const* parse(this Formatter& self, char const* fmt) noexcept {
     return self._impl.parse(fmt);
   }
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               T const (&str)[N]) noexcept {
     return self.Formatter<ranges::GenericStringView<T>>::format(
         buf, ranges::GenericStringView(str, N - 1));
@@ -490,20 +490,20 @@ public:
     return self._impl.parse(fmt);
   }
 
-  void format(this Formatter const& self, containers::String& buf,
+  void format(this Formatter const& self, containers::String* buf,
               T const& range) noexcept {
-    buf += '[';
+    *buf += '[';
     auto       iter = range.begin();
     auto const end  = range.end();
     if (iter != end) {
       self._impl.format(buf, *iter);
       ++iter;
       for (; iter != end; ++iter) {
-        buf += ", ";
+        *buf += ", ";
         self._impl.format(buf, *iter);
       }
     }
-    buf += ']';
+    *buf += ']';
   }
 
 private:
@@ -520,7 +520,7 @@ public:
     return parser.end_parse();
   }
 
-  void format(this Formatter& self, containers::String& buf, T value) noexcept {
+  void format(this Formatter& self, containers::String* buf, T value) noexcept {
     auto       scalar = static_cast<UnderlyingType>(value);
     auto const u_val  = static_cast<meta::MakeUnsigned<UnderlyingType>>(value);
     PaddingOptions opts = {
@@ -625,7 +625,7 @@ public:
     return self._impl.parse(fmt);
   }
 
-  void format(this Formatter& self, containers::String& buf,
+  void format(this Formatter& self, containers::String* buf,
               debug::SourceLocation const& location) noexcept {
     self._impl.format(buf, containers::String(location.file) + ":" +
                                itoa(location.line) + " in " +
