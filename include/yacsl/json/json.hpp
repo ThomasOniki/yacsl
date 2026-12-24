@@ -80,9 +80,29 @@ enum class ParseError : u8 {
   ExpectedComma,
   ExpectedBackslash,
   ExpectedValue,
+  TrailingCharacters,
 };
 
 static constexpr ranges::GenericStringView<char> WHITESPACE = " \n\r\t";
+
+template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
+constexpr containers::Result<Value<A, SizeT>, ParseError>
+parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept;
+
+template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
+constexpr containers::Result<Value<A, SizeT>, ParseError>
+parse(ranges::GenericStringView<char, SizeT> json) noexcept {
+  json.remove_leading_chars_in_set(WHITESPACE);
+  auto parsed = parse_value(&json);
+  if (parsed.is_error()) [[unlikely]] {
+    return parsed.error_unchecked();
+  }
+  json.remove_trailing_chars_in_set(WHITESPACE);
+  if (json.len() > 0) [[unlikely]] {
+    return ParseError::TrailingCharacters;
+  }
+  return parsed.value_unchecked();
+}
 
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 constexpr containers::Result<String<A, SizeT>, ParseError>
@@ -292,10 +312,6 @@ parse_number(ranges::GenericStringView<char, SizeT>* json) noexcept {
   return static_cast<T>(num *
                         math::pow10<T>(parsed_exponent.value_unchecked()));
 }
-
-template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
-constexpr containers::Result<Value<A, SizeT>, ParseError>
-parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept;
 
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 constexpr containers::Result<Object<A, SizeT>, ParseError>
