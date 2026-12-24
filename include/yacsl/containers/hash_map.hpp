@@ -4,17 +4,25 @@
 #include "yacsl/containers/hash.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/containers/result.hpp"
+#include "yacsl/containers/string.hpp"
 #include "yacsl/containers/union.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/debug/panic.hpp"
+#include "yacsl/fmt/format_string.hpp"
+#include "yacsl/fmt/format_string_parser.hpp"
+#include "yacsl/fmt/formatter.hpp"
 #include "yacsl/memory/allocator_type.hpp"
 #include "yacsl/memory/arena.hpp"
 #include "yacsl/memory/lifetimes.hpp"
+#include "yacsl/meta/concepts.hpp"
 #include "yacsl/meta/qualifiers.hpp"
 #include "yacsl/meta/tagged_type.hpp"
+#include "yacsl/ranges/initializer_list.hpp"
 #include "yacsl/utils/nil.hpp"
 
-namespace yacsl::containers {
+namespace yacsl {
+
+namespace containers {
 
 template <typename K, typename V, usize N = 0,
           memory::AllocatorType A = memory::MainArenaAllocator,
@@ -183,16 +191,6 @@ public:
     return true;
   }
 
-public:
-  struct Pair {
-    template <meta::MaybeCVRef<K> KF, typename... Args>
-    constexpr Pair(KF&& key_ref, Args&&... args)
-        : key(memory::forward<KF>(key_ref)),
-          value(memory::forward<Args>(args)...) {}
-    K key;
-    V value;
-  };
-
 private:
   using Tombstone = meta::TaggedType<"Tombstone">;
   using Node      = Union<Pair, Tombstone>;
@@ -245,9 +243,43 @@ public:
   };
 
 private:
-  Nodes                     _nodes      = Nodes(16);
+  Nodes                     _nodes      = Nodes(16, utils::NIL);
   SizeT                     _pair_count = 0;
   YACSL_NO_UNIQUE_ADDRESS H _hash;
 };
 
-} // namespace yacsl::containers
+} // namespace containers
+
+namespace fmt {
+template <typename K, typename V, usize N, typename A, typename H,
+          typename SizeT>
+class Formatter<containers::HashMap<K, V, N, A, H, SizeT>> {
+public:
+  constexpr char const* parse(this Formatter& /*self*/,
+                              char const* fmt) noexcept {
+    auto parser = FormatStringParser(fmt);
+    return parser.end_parse();
+  }
+
+  void format(this Formatter const& /*self*/, containers::String* buf,
+              containers::HashMap<K, V, N, A, H, SizeT> const& map) noexcept {
+    *buf += '{';
+    auto it = map.begin();
+
+    if (it != map.end()) {
+      auto const& [key1, value1] = *it;
+
+      format_to(buf, "{}: {}", key1, value1);
+
+      for (++it; it != map.end(); ++it) {
+        auto const& [key, value] = *it;
+        format_to(buf, ", {}: {}", key, value);
+      }
+    }
+
+    *buf += '}';
+  }
+};
+} // namespace fmt
+
+} // namespace yacsl
