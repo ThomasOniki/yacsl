@@ -128,6 +128,10 @@ public:
     return memory::forward<Self>(self).get_option(key).value_unchecked();
   }
 
+  constexpr bool contains(this HashMap const& self, K const& key) noexcept {
+    return self.get_node(key).is_value();
+  }
+
   template <typename Self> constexpr auto begin(this Self&& self) noexcept {
     for (auto& node : self._nodes) {
       if (node.template is_a<Pair>()) {
