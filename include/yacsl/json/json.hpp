@@ -8,10 +8,15 @@
 #include "yacsl/containers/union.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/fmt/atoi.hpp"
+#include "yacsl/fmt/formatter.hpp"
 
-namespace yacsl::json {
+namespace yacsl {
 
-struct Null {};
+namespace json {
+
+struct Null {
+  constexpr bool operator==(this Null, Null) = default;
+};
 
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 using String = containers::GenericString<char, 0, A, SizeT>;
@@ -23,7 +28,11 @@ struct Value {
   using Object =
       containers::HashMap<String, Value, 0, A, containers::Hash<String>, SizeT>;
 
-  containers::Union<String, f64, Array, Object, bool, Null> data;
+  using Union = containers::Union<String, f64, Array, Object, bool, Null>;
+
+  Union data;
+
+  constexpr bool operator==(this Value const&, Value const&) = default;
 };
 
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
@@ -31,6 +40,31 @@ using Object = containers::HashMap<String<A, SizeT>, Value<A, SizeT>, 0, A,
                                    containers::Hash<String<A, SizeT>>, SizeT>;
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 using Array = containers::Vector<Value<A, SizeT>, 0, A, SizeT>;
+
+} // namespace json
+
+namespace fmt {
+
+template <typename A, typename SizeT> class Formatter<json::Value<A, SizeT>> {
+public:
+  constexpr char const* parse(this Formatter& self, char const* fmt) noexcept {
+    return self._impl.parse(fmt);
+  }
+
+  using Value = json::Value<A, SizeT>;
+
+  void format(this Formatter const& self, containers::String* buf,
+              Value const& value) noexcept {
+    self._impl.format(buf, value.data);
+  }
+
+private:
+  Formatter<typename Value::Union> _impl;
+};
+
+} // namespace fmt
+
+namespace json {
 
 enum class ParseError : u8 {
   FileOpenFailed,
@@ -45,135 +79,10 @@ enum class ParseError : u8 {
   ExpectedDigit,
   ExpectedComma,
   ExpectedBackslash,
+  ExpectedValue,
 };
 
 static constexpr ranges::GenericStringView<char> WHITESPACE = " \n\r\t";
-
-template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
-constexpr containers::Result<Object<A, SizeT>, ParseError>
-parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
-  if (json->len() == 0) {
-    return ParseError::Truncated;
-  }
-  if (json->remove_first() != '{') {
-    return ParseError::ExpectedLBrace;
-  }
-  Object<A, SizeT> obj;
-
-  json->remove_leading_chars_in_set(WHITESPACE);
-
-  for (;;) {
-    auto parsed_key = parse_string(json);
-    if (parsed_key.is_error()) [[unlikely]] {
-      return parsed_key.error_unchecked();
-    }
-
-    json->remove_leading_chars_in_set(WHITESPACE);
-    if (!json->remove_prefix(":")) [[unlikely]] {
-      return ParseError::ExpectedColon;
-    }
-    json->remove_leading_chars_in_set(" \n\r\t");
-
-    auto parsed_value = parse_value<A, SizeT>(json);
-    if (parsed_value.is_error()) [[unlikely]] {
-      return parsed_value.value_unchecked();
-    }
-
-    obj.insert(memory::move(parsed_key.value_unchecked()),
-               memory::move(parsed_value.value_unchecked()));
-
-    json->remove_leading_chars_in_set(WHITESPACE);
-
-    if (json->first() != ',') {
-      if (json->first() == '}') {
-        return obj;
-      }
-      return ParseError::ExpectedComma;
-    }
-
-    json->remove_leading_chars_in_set(WHITESPACE);
-
-    if (json->first() == '}') [[unlikely]] {
-      return ParseError::TrailingComma;
-    }
-  }
-
-  return obj;
-}
-
-template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
-constexpr containers::Result<Array<A, SizeT>, ParseError>
-parse_array(ranges::GenericStringView<char, SizeT>* json) noexcept {
-  if (json->len() == 0) [[unlikely]] {
-    return ParseError::Truncated;
-  }
-  if (json->remove_first() != '[') {
-    return ParseError::ExpectedLBracket;
-  }
-
-  Array<A, SizeT> arr;
-
-  json->remove_leading_chars_in_set(WHITESPACE);
-
-  for (;;) {
-    auto parsed_value = parse_value(json);
-    if (parsed_value.is_error()) [[unlikely]] {
-      return parsed_value.error_unchecked();
-    }
-    arr.push(parsed_value.value_unchecked());
-
-    json->remove_leading_chars_in_set(WHITESPACE);
-
-    if (json->len() == 0) [[unlikely]] {
-      return ParseError::Truncated;
-    }
-
-    if (json->first() != ',') {
-      if (json->first() == ']') {
-        return arr;
-      }
-      return ParseError::ExpectedComma;
-    }
-
-    json->remove_leading_chars_in_set(WHITESPACE);
-
-    if (json->first() == ']') [[unlikely]] {
-      return ParseError::TrailingComma;
-    }
-  }
-}
-
-template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
-constexpr containers::Result<Value<A, SizeT>, ParseError>
-parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept {
-  if (json->first() == '"') {
-    auto parsed = parse_string(json);
-    if (parsed.is_error()) [[unlikely]] {
-      return parsed.error_unchecked();
-    }
-    return parsed.value_unchecked();
-  }
-  if (ranges::StringView("0123456789-").contains(json->first())) {
-    auto parsed = parse_number(json);
-    if (parsed.is_error()) [[unlikely]] {
-      return parsed.error_unchecked();
-    }
-    return parsed.value_unchecked();
-  }
-  if (json->first() == '{') {
-    auto parsed = parse_object(json);
-    if (parsed.is_error()) [[unlikely]] {
-      return parsed.error_unchecked();
-    }
-    return parsed.value_unchecked();
-  }
-  if (json->first() == '[') {
-    auto parsed = parse_array(json);
-    if (parsed.is_error()) [[unlikely]] {
-      return parsed.error_unchecked();
-    }
-  }
-}
 
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 constexpr containers::Result<String<A, SizeT>, ParseError>
@@ -384,4 +293,138 @@ parse_number(ranges::GenericStringView<char, SizeT>* json) noexcept {
                         math::pow10<T>(parsed_exponent.value_unchecked()));
 }
 
-} // namespace yacsl::json
+template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
+constexpr containers::Result<Value<A, SizeT>, ParseError>
+parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept;
+
+template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
+constexpr containers::Result<Object<A, SizeT>, ParseError>
+parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
+  if (json->len() == 0) {
+    return ParseError::Truncated;
+  }
+  if (json->remove_first() != '{') {
+    return ParseError::ExpectedLBrace;
+  }
+  auto obj = Object<A, SizeT>(10);
+
+  json->remove_leading_chars_in_set(WHITESPACE);
+
+  for (;;) {
+    auto parsed_key = parse_string(json);
+    if (parsed_key.is_error()) [[unlikely]] {
+      return parsed_key.error_unchecked();
+    }
+
+    json->remove_leading_chars_in_set(WHITESPACE);
+    if (!json->remove_prefix(":")) [[unlikely]] {
+      return ParseError::ExpectedColon;
+    }
+    json->remove_leading_chars_in_set(" \n\r\t");
+
+    auto parsed_value = parse_value<A, SizeT>(json);
+    if (parsed_value.is_error()) [[unlikely]] {
+      return parsed_value.error_unchecked();
+    }
+
+    obj.insert(memory::move(parsed_key.value_unchecked()),
+               memory::move(parsed_value.value_unchecked()));
+
+    json->remove_leading_chars_in_set(WHITESPACE);
+
+    if (json->first() != ',') {
+      if (json->first() == '}') {
+        return obj;
+      }
+      return ParseError::ExpectedComma;
+    }
+
+    json->remove_leading_chars_in_set(WHITESPACE);
+
+    if (json->first() == '}') [[unlikely]] {
+      return ParseError::TrailingComma;
+    }
+  }
+
+  return obj;
+}
+
+template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
+constexpr containers::Result<Array<A, SizeT>, ParseError>
+parse_array(ranges::GenericStringView<char, SizeT>* json) noexcept {
+  if (json->len() == 0) [[unlikely]] {
+    return ParseError::Truncated;
+  }
+  if (json->remove_first() != '[') {
+    return ParseError::ExpectedLBracket;
+  }
+
+  Array<A, SizeT> arr;
+
+  json->remove_leading_chars_in_set(WHITESPACE);
+
+  for (;;) {
+    auto parsed_value = parse_value(json);
+    if (parsed_value.is_error()) [[unlikely]] {
+      return parsed_value.error_unchecked();
+    }
+    arr.push(parsed_value.value_unchecked());
+
+    json->remove_leading_chars_in_set(WHITESPACE);
+
+    if (json->len() == 0) [[unlikely]] {
+      return ParseError::Truncated;
+    }
+
+    if (json->first() != ',') {
+      if (json->first() == ']') {
+        return arr;
+      }
+      return ParseError::ExpectedComma;
+    }
+
+    json->remove_leading_chars_in_set(WHITESPACE);
+
+    if (json->first() == ']') [[unlikely]] {
+      return ParseError::TrailingComma;
+    }
+  }
+}
+
+template <typename A, typename SizeT>
+constexpr containers::Result<Value<A, SizeT>, ParseError>
+parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept {
+  if (json->first() == '"') {
+    auto parsed = parse_string(json);
+    if (parsed.is_error()) [[unlikely]] {
+      return parsed.error_unchecked();
+    }
+    return Value<A, SizeT>(parsed.value_unchecked());
+  }
+  if (ranges::StringView("0123456789-").contains(json->first())) {
+    auto parsed = parse_number(json);
+    if (parsed.is_error()) [[unlikely]] {
+      return parsed.error_unchecked();
+    }
+    return Value<A, SizeT>(parsed.value_unchecked());
+  }
+  if (json->first() == '{') {
+    auto parsed = parse_object(json);
+    if (parsed.is_error()) [[unlikely]] {
+      return parsed.error_unchecked();
+    }
+    return Value<A, SizeT>(parsed.value_unchecked());
+  }
+  if (json->first() == '[') {
+    auto parsed = parse_array(json);
+    if (parsed.is_error()) [[unlikely]] {
+      return parsed.error_unchecked();
+    }
+    return Value<A, SizeT>(parsed.value_unchecked());
+  }
+  return ParseError::ExpectedValue;
+}
+
+} // namespace json
+
+} // namespace yacsl
