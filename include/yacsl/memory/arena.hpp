@@ -24,7 +24,7 @@ public:
       : _initial_capacity(other._initial_capacity) {}
   Arena& operator=(this Arena& self YACSL_LIFETIMEBOUND,
                    Arena const&     other) noexcept {
-    self.free_all();
+    self.reset();
     self._initial_capacity = other._initial_capacity;
     return self;
   }
@@ -36,7 +36,7 @@ public:
   }
   Arena& operator=(this Arena& self YACSL_LIFETIMEBOUND,
                    Arena&&          other) noexcept {
-    self.free_all();
+    self.reset();
     self._begin            = other._begin;
     self._end              = other._end;
     self._ptr              = other._ptr;
@@ -127,7 +127,7 @@ public:
     rhs       = move(tmp);
   }
 
-  void free_all(this Arena& self) noexcept YACSL_API;
+  void reset(this Arena& self) noexcept YACSL_API;
 
 public:
   class Scope {

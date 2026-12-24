@@ -42,7 +42,7 @@ void Arena::reserve(this Arena& self, usize capacity) noexcept {
   construct_at(reinterpret_cast<Metadata*>(self._begin), metadata);
 }
 
-void Arena::free_all(this Arena& self) noexcept {
+void Arena::reset(this Arena& self) noexcept {
   while (self._begin != 0) {
     Metadata metadata = *reinterpret_cast<Metadata*>(self._begin);
     ::free(reinterpret_cast<void*>(self._begin));
