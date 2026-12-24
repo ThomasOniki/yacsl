@@ -352,10 +352,12 @@ parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 constexpr containers::Result<Array<A, SizeT>, ParseError>
 parse_array(ranges::GenericStringView<char, SizeT>* json) noexcept {
+  auto old_json = *json;
+
   if (json->len() == 0) [[unlikely]] {
     return ParseError::Truncated;
   }
-  if (json->remove_first() != '[') {
+  if (!json->remove_prefix("[")) {
     return ParseError::ExpectedLBracket;
   }
 
@@ -363,9 +365,14 @@ parse_array(ranges::GenericStringView<char, SizeT>* json) noexcept {
 
   json->remove_leading_chars_in_set(WHITESPACE);
 
+  if (json->remove_prefix("]")) {
+    return arr;
+  }
+
   for (;;) {
     auto parsed_value = parse_value(json);
     if (parsed_value.is_error()) [[unlikely]] {
+      *json = old_json;
       return parsed_value.error_unchecked();
     }
     arr.push(parsed_value.value_unchecked());
@@ -373,19 +380,22 @@ parse_array(ranges::GenericStringView<char, SizeT>* json) noexcept {
     json->remove_leading_chars_in_set(WHITESPACE);
 
     if (json->len() == 0) [[unlikely]] {
+      *json = old_json;
       return ParseError::Truncated;
     }
 
-    if (json->first() != ',') {
-      if (json->first() == ']') {
+    if (!json->remove_prefix(",")) {
+      if (json->remove_prefix("]")) {
         return arr;
       }
+      *json = old_json;
       return ParseError::ExpectedComma;
     }
 
     json->remove_leading_chars_in_set(WHITESPACE);
 
     if (json->first() == ']') [[unlikely]] {
+      *json = old_json;
       return ParseError::TrailingComma;
     }
   }

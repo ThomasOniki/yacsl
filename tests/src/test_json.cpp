@@ -130,8 +130,64 @@ static void test_parse_string() {
   expect_eq(json, R"("\u123NOT HEX")");
 }
 
+static void test_parse_array() {
+  using yacsl::json::parse_array, yacsl::json::Array, yacsl::json::Value,
+      yacsl::containers::operator""_s;
+
+  StringView json = "[1,2,3]a";
+  expect_eq(parse_array(&json),
+            Array<>{Value<>{1.0}, Value<>(2.0), Value<>{3.0}});
+  expect_eq(json, "a");
+
+  json = "[  1  \r , \t 2,  \n 3 ]a";
+  expect_eq(parse_array(&json),
+            Array<>{Value<>{1.0}, Value<>{2.0}, Value<>(3.0)});
+  expect_eq(json, "a");
+
+  json = R"(["foo", "bar", "baz"]a)";
+  expect_eq(parse_array(&json),
+            Array<>{Value<>{"foo"_s}, Value<>("bar"_s), Value<>{"baz"_s}});
+  expect_eq(json, "a");
+
+  json = R"([123, "foo", ["bar", "baz"]]a)";
+  expect_eq(parse_array(&json), Array<>{
+                                    Value<>{123.0},
+                                    Value<>{"foo"_s},
+                                    Value<>{Array<>{
+                                        Value<>{"bar"_s},
+                                        Value<>{"baz"_s},
+                                    }},
+                                });
+  expect_eq(json, "a");
+
+  json = "[123, 456";
+  expect_eq(parse_array(&json), ParseError::Truncated);
+  expect_eq(json, "[123, 456");
+
+  json = "[123, \"]";
+  expect_eq(parse_array(&json), ParseError::Truncated);
+  expect_eq(json, "[123, \"]");
+
+  json = R"([123, "\z"])";
+  expect_eq(parse_array(&json), ParseError::InvalidEscape);
+  expect_eq(json, R"([123, "\z"])");
+
+  json = "[\v1]a";
+  expect_eq(parse_array(&json), ParseError::ExpectedValue);
+  expect_eq(json, "[\v1]a");
+
+  json = "1]a";
+  expect_eq(parse_array(&json), ParseError::ExpectedLBracket);
+  expect_eq(json, "1]a");
+
+  json = "[1 1]a";
+  expect_eq(parse_array(&json), ParseError::ExpectedComma);
+  expect_eq(json, "[1 1]a");
+}
+
 int main() {
   run_test("parse_number", test_parse_number);
   run_test("parse_string", test_parse_string);
+  run_test("parse_array", test_parse_array);
   return yacsl::testing::status() ? EXIT_SUCCESS : EXIT_FAILURE;
 }
