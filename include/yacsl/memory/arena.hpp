@@ -178,4 +178,22 @@ public:
   }
 };
 
+class ArenaSwapper {
+public:
+  constexpr ArenaSwapper(Arena& arena) : _arena(&arena) {
+    swap(MainArenaAllocator::INSTANCE, arena);
+  }
+  constexpr ~ArenaSwapper() noexcept {
+    swap(MainArenaAllocator::INSTANCE, *_arena);
+  }
+
+  ArenaSwapper(ArenaSwapper&&)                            = delete;
+  auto operator=(this ArenaSwapper&, ArenaSwapper&&)      = delete;
+  ArenaSwapper(ArenaSwapper const&)                       = delete;
+  auto operator=(this ArenaSwapper&, ArenaSwapper const&) = delete;
+
+private:
+  Arena* _arena;
+};
+
 } // namespace yacsl::memory
