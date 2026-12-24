@@ -3,11 +3,12 @@
 #include "yacsl/testing/expect.hpp"
 #include <stdlib.h>
 
-using yacsl::json::parse_number;
 using yacsl::json::ParseError, yacsl::ranges::StringView;
 using yacsl::testing::expect_eq;
 
 static void test_parse_number() {
+  using yacsl::json::parse_number;
+
   StringView json = "123a";
   expect_eq(parse_number<float>(&json), 123.0F);
   expect_eq(json, "a");
@@ -85,7 +86,52 @@ static void test_parse_number() {
   expect_eq(json, "1.5Ea");
 }
 
+static void test_parse_string() {
+  using yacsl::json::parse_string, yacsl::containers::operator""_s;
+
+  StringView json = "\"\"a";
+  expect_eq(parse_string(&json), ""_s);
+  expect_eq(json, "a");
+
+  json = "\"b\"a";
+  expect_eq(parse_string(&json), "b"_s);
+  expect_eq(json, "a");
+
+  json = R"("a\n\r\f\/\t\\\""a)";
+  expect_eq(parse_string(&json), "a\n\r\f/\t\\\""_s);
+  expect_eq(json, "a");
+
+  json = R"("abc\u1234def"a)";
+  expect_eq(parse_string(&json), "abc\u1234def"_s);
+  expect_eq(json, "a");
+
+  json = R"("abc\uaBcDdef"a)";
+  expect_eq(parse_string(&json), "abc\uaBcDdef"_s);
+  expect_eq(json, "a");
+
+  json = "\"a";
+  expect_eq(parse_string(&json), ParseError::Truncated);
+  expect_eq(json, "\"a");
+
+  json = "";
+  expect_eq(parse_string(&json), ParseError::Truncated);
+  expect_eq(json, "");
+
+  json = R"("\z")";
+  expect_eq(parse_string(&json), ParseError::InvalidEscape);
+  expect_eq(json, R"("\z")");
+
+  json = R"("\u123")";
+  expect_eq(parse_string(&json), ParseError::Truncated);
+  expect_eq(json, R"("\u123")");
+
+  json = R"("\u123NOT HEX")";
+  expect_eq(parse_string(&json), ParseError::InvalidEscape);
+  expect_eq(json, R"("\u123NOT HEX")");
+}
+
 int main() {
   run_test("parse_number", test_parse_number);
+  run_test("parse_string", test_parse_string);
   return yacsl::testing::status() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

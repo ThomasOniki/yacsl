@@ -176,6 +176,8 @@ parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept {
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 constexpr containers::Result<typename Value<A, SizeT>::String, ParseError>
 parse_string(ranges::GenericStringView<char, SizeT>* json) noexcept {
+  auto old_json = *json;
+
   if (json->len() == 0) [[unlikely]] {
     return ParseError::Truncated;
   }
@@ -188,11 +190,13 @@ parse_string(ranges::GenericStringView<char, SizeT>* json) noexcept {
   for (char chr = json->remove_first(); chr != '"';
        chr      = json->remove_first()) {
     if (json->len() == 0) [[unlikely]] {
+      *json = old_json;
       return ParseError::Truncated;
     }
     if (chr == '\\') {
       chr = json->remove_first();
       if (json->len() == 0) [[unlikely]] {
+        *json = old_json;
         return ParseError::Truncated;
       }
       switch (chr) {
@@ -214,23 +218,51 @@ parse_string(ranges::GenericStringView<char, SizeT>* json) noexcept {
       case 'n':
         str += '\n';
         break;
+      case 'r':
+        str += '\r';
+        break;
       case 't':
         str += '\t';
         break;
       case 'u': {
         if (json->len() <= 4) [[unlikely]] {
+          *json = old_json;
           return ParseError::Truncated;
         }
-        auto hex = json->remove_prefix(4);
-        str += hex[0] * 0x1000 + hex[1] * 0x100 + hex[2] * 0x10 + hex[3];
+        auto hex     = json->remove_prefix(4);
+        auto fromhex = [](char chr) {
+          if (chr >= '0' && chr < '9') [[likely]] {
+            return chr - '0';
+          }
+          if (chr >= 'A' && chr <= 'F') {
+            return 10 + chr - 'A';
+          }
+          if (chr >= 'a' && chr <= 'f') {
+            return 10 + chr - 'a';
+          }
+          return -1;
+        };
+        int ch0 = fromhex(hex[0]);
+        int ch1 = fromhex(hex[1]);
+        int ch2 = fromhex(hex[2]);
+        int ch3 = fromhex(hex[3]);
+        if (ch0 == -1 || ch1 == -1 || ch2 == -1 || ch3 == -1) {
+          *json = old_json;
+          return ParseError::InvalidEscape;
+        }
+        fmt::write_char(&str, static_cast<char16_t>(ch0 * 0x1000 + ch1 * 0x100 +
+                                                    ch2 * 0x10 + ch3));
       } break;
       [[unlikely]] default:
+        *json = old_json;
         return ParseError::InvalidEscape;
       }
     } else {
       str += chr;
     }
   }
+
+  return str;
 }
 
 template <typename T = u32, typename A = memory::MainArenaAllocator,
