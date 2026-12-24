@@ -7,6 +7,7 @@
 #include "test_utils.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/stack_array.hpp"
+#include "yacsl/containers/union.hpp"
 #include "yacsl/debug/log.hpp"
 #include "yacsl/fmt/format_string.hpp"
 #include "yacsl/fs/common.hpp"
@@ -193,6 +194,40 @@ static void test_logging() {
   check("[INFO] With padding: (test_ns::EnumClass)500******* "
         "***(test_ns::EnumClass)500**** "
         "*******(test_ns::EnumClass)500");
+
+  using yacsl::containers::Result;
+  log_to_file(Info, "Result: {}, {}", Result<int, char>(10),
+              Result<int, char>('a'));
+  check("[INFO] Result: 10, a");
+
+  log_to_file(Info, "Debug result: {?}, {?}", Result<int, char>(10),
+              Result<int, char>('a'));
+  check("[INFO] Debug result: (value) 10, (error) a");
+
+  log_to_file(Info, "Padded result: {*^10}, {>6}", Result<int, char>(10),
+              Result<int, char>('a'));
+  check("[INFO] Padded result: ****10****,      a");
+
+  log_to_file(Info, "Padded debug result: {*^15?}, {>6?}",
+              Result<int, char>(10), Result<int, char>('a'));
+  check("[INFO] Padded debug result: **(value) 10***, (error) a");
+
+  using yacsl::containers::Union;
+  log_to_file(Info, "Union: {}, {}", Union<int, char>(10),
+              Union<int, char>('a'));
+  check("[INFO] Union: 10, a");
+
+  log_to_file(Info, "Debug union: {?}, {?}", Union<int, char>(10),
+              Union<int, char>('a'));
+  check("[INFO] Debug union: (variant 0) 10, (variant 1) a");
+
+  log_to_file(Info, "Padded union: {*^10}, {>6}", Union<int, char>(10),
+              Union<int, char>('a'));
+  check("[INFO] Padded union: ****10****,      a");
+
+  log_to_file(Info, "Padded debug union: {*^20?}, {>6?}", Union<int, char>(10),
+              Union<int, char>('a'));
+  check("[INFO] Padded debug union: ***(variant 0) 10***, (variant 1) a");
 
   log_to_file(Info, "Goodbye, world!");
   check("[INFO] Goodbye, world!");

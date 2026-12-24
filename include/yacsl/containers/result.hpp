@@ -3,13 +3,18 @@
 #include "yacsl/compiler/attributes.hpp"
 #include "yacsl/containers/option.hpp"
 #include "yacsl/debug/panic.hpp"
+#include "yacsl/fmt/format_string_parser.hpp"
+#include "yacsl/fmt/formatter.hpp"
+#include "yacsl/fmt/padding.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/meta/conditional.hpp"
 #include "yacsl/meta/qualifiers.hpp"
 #include "yacsl/meta/type_string.hpp"
 #include "yacsl/utils/nil.hpp"
 
-namespace yacsl::containers {
+namespace yacsl {
+
+namespace containers {
 
 template <typename T, typename E> class Result {
 private:
@@ -281,4 +286,59 @@ private:
   bool _is_error = false;
 };
 
-} // namespace yacsl::containers
+} // namespace containers
+
+namespace fmt {
+template <typename T, typename E> class Formatter<containers::Result<T, E>> {
+public:
+  constexpr char const* parse(this Formatter& self, char const* fmt) noexcept {
+    auto parser = FormatStringParser(fmt);
+    self._fill  = parser.check_fill();
+    self._align = parser.check_align(FormatStringParser::Align::Left);
+    self._width = parser.check_width();
+    self._debug = parser.skip('?');
+    return parser.end_parse();
+  }
+
+  void format(this Formatter const& self, containers::String* buf,
+              containers::Result<T, E> const& value) noexcept {
+    if (self._width == 0) {
+      if (value.is_value()) {
+        if (self._debug) {
+          *buf += "(value) ";
+        }
+        format_to(buf, "{}", value.value_unchecked());
+      } else {
+        if (self._debug) {
+          *buf += "(error) ";
+        }
+        format_to(buf, "{}", value.error_unchecked());
+      }
+    } else {
+      containers::String formatted;
+      if (value.is_value()) {
+        if (self._debug) {
+          formatted = "(value) ";
+        }
+        format_to(&formatted, "{}", value.value_unchecked());
+      } else {
+        if (self._debug) {
+          formatted = "(error) ";
+        }
+        format_to(&formatted, "{}", value.error_unchecked());
+      }
+      pad_string(
+          buf, formatted.view(),
+          {.width = self._width, .fill = self._fill, .align = self._align});
+    }
+  }
+
+private:
+  char                      _fill  = '\0';
+  FormatStringParser::Align _align = FormatStringParser::Align{255};
+  bool                      _debug = false;
+  u32                       _width = 0;
+};
+} // namespace fmt
+
+} // namespace yacsl

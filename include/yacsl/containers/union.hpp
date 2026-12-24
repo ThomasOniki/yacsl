@@ -3,6 +3,7 @@
 #include "yacsl/containers/option.hpp"
 #include "yacsl/containers/stack_array.hpp"
 #include "yacsl/debug/assert.hpp"
+#include "yacsl/fmt/formatter.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/memory/lifetimes.hpp"
 #include "yacsl/meta/conditional.hpp"
@@ -15,7 +16,9 @@
 #include "yacsl/type_aliases.hpp"
 #include "yacsl/utils/nil.hpp"
 
-namespace yacsl::containers {
+namespace yacsl {
+
+namespace containers {
 
 template <typename... Ts>
   requires(... && (!meta::ReferenceType<Ts> && meta::MutableType<Ts>)) &&
@@ -246,4 +249,61 @@ private:
   IndexMemberType _index = meta::Limits<IndexMemberType>::MAX;
 }; // namespace yacsl::containers
 
-} // namespace yacsl::containers
+} // namespace containers
+
+namespace fmt {
+template <typename... Ts> class Formatter<containers::Union<Ts...>> {
+public:
+  constexpr char const* parse(this Formatter& self, char const* fmt) noexcept {
+    auto parser = FormatStringParser(fmt);
+    self._fill  = parser.check_fill();
+    self._align = parser.check_align(FormatStringParser::Align::Left);
+    self._width = parser.check_width();
+    self._debug = parser.skip('?');
+    return parser.end_parse();
+  }
+
+  void format(this Formatter const& self, containers::String* buf,
+              containers::Union<Ts...> const& value) noexcept {
+    self.format_impl(buf, value, meta::IndexSequenceToN<sizeof...(Ts)>{});
+  }
+
+private:
+  char                      _fill  = '\0';
+  FormatStringParser::Align _align = FormatStringParser::Align{255};
+  bool                      _debug = false;
+  u32                       _width = 0;
+
+private:
+  template <usize... I>
+  void format_impl(this Formatter const& self, containers::String* buf,
+                   containers::Union<Ts...> const& value,
+                   meta::IndexSequence<I...> /*seq*/) {
+    if (self._width == 0) {
+      if (self._debug) {
+        format_to(buf, "(variant {}) ", value.index());
+      }
+      (..., [&] {
+        if (value.index() == I) {
+          format_to(buf, "{}", value.template get_unchecked<I>());
+        }
+      }());
+    } else {
+      containers::String formatted;
+      if (self._debug) {
+        format_to(&formatted, "(variant {}) ", value.index());
+      }
+      (..., [&] {
+        if (value.index() == I) {
+          format_to(&formatted, "{}", value.template get_unchecked<I>());
+        }
+      }());
+      pad_string(
+          buf, formatted.view(),
+          {.width = self._width, .fill = self._fill, .align = self._align});
+    }
+  }
+};
+} // namespace fmt
+
+} // namespace yacsl
