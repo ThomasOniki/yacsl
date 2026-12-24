@@ -3,7 +3,7 @@
 #include "yacsl/testing/expect.hpp"
 #include <stdlib.h>
 
-using yacsl::json::ParseError, yacsl::ranges::StringView;
+using yacsl::json::ParseError, yacsl::ranges::StringView, yacsl::json::Null;
 using yacsl::testing::expect_eq;
 
 static void test_parse_number() {
@@ -135,27 +135,24 @@ static void test_parse_array() {
       yacsl::containers::operator""_s;
 
   StringView json = "[1,2,3]a";
-  expect_eq(parse_array(&json),
-            Array<>{Value<>{1.0}, Value<>(2.0), Value<>{3.0}});
+  expect_eq(parse_array(&json), Array<>{{1.0}, {2.0}, {3.0}});
   expect_eq(json, "a");
 
   json = "[  1  \r , \t 2,  \n 3 ]a";
-  expect_eq(parse_array(&json),
-            Array<>{Value<>{1.0}, Value<>{2.0}, Value<>(3.0)});
+  expect_eq(parse_array(&json), Array<>{{1.0}, {2.0}, {3.0}});
   expect_eq(json, "a");
 
   json = R"(["foo", "bar", "baz"]a)";
-  expect_eq(parse_array(&json),
-            Array<>{Value<>{"foo"_s}, Value<>("bar"_s), Value<>{"baz"_s}});
+  expect_eq(parse_array(&json), Array<>{{"foo"_s}, {"bar"_s}, {"baz"_s}});
   expect_eq(json, "a");
 
   json = R"([123, "foo", ["bar", "baz"]]a)";
   expect_eq(parse_array(&json), Array<>{
-                                    Value<>{123.0},
-                                    Value<>{"foo"_s},
-                                    Value<>{Array<>{
-                                        Value<>{"bar"_s},
-                                        Value<>{"baz"_s},
+                                    {123.0},
+                                    {"foo"_s},
+                                    {Array<>{
+                                        {"bar"_s},
+                                        {"baz"_s},
                                     }},
                                 });
   expect_eq(json, "a");
@@ -185,9 +182,51 @@ static void test_parse_array() {
   expect_eq(json, "[1 1]a");
 }
 
+static void test_parse_object() {
+  using yacsl::json::parse_object, yacsl::json::Object, yacsl::json::Value,
+      yacsl::containers::operator""_s;
+
+  StringView json = R"({"foo":1,"bar":2,"baz":3}a)";
+
+  expect_eq(parse_object(&json), Object<>{
+                                     {"foo", {1.0}},
+                                     {"bar", {2.0}},
+                                     {"baz", {3.0}},
+                                 });
+  expect_eq(json, "a");
+
+  json = R"({  "foo"  :
+	1  ,  "bar" :		2, "baz":3 }a)";
+  expect_eq(parse_object(&json), Object<>{
+                                     {"foo", {1.0}},
+                                     {"bar", {2.0}},
+                                     {"baz", {3.0}},
+                                 });
+  expect_eq(json, "a");
+
+  json = " {\"foo\": 123}";
+  expect_eq(parse_object(&json), ParseError::ExpectedLBrace);
+  expect_eq(json, " {\"foo\": 123}");
+
+  json = "{1:2}";
+  expect_eq(parse_object(&json), ParseError::ExpectedQuote);
+  expect_eq(json, "{1:2}");
+
+  json = R"({"foo":null, "bar": {"baz": true, "bat": false}})";
+  expect_eq(parse_object(&json), Object<>{
+                                     {"foo", {Null{}}},
+                                     {"bar",
+                                      {Object<>{
+                                          {"baz", {true}},
+                                          {"bat", {false}},
+                                      }}},
+                                 });
+}
+
 int main() {
   run_test("parse_number", test_parse_number);
   run_test("parse_string", test_parse_string);
   run_test("parse_array", test_parse_array);
+  run_test("parse_object", test_parse_object);
   return yacsl::testing::status() ? EXIT_SUCCESS : EXIT_FAILURE;
 }

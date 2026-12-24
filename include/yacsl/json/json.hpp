@@ -300,10 +300,12 @@ parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept;
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 constexpr containers::Result<Object<A, SizeT>, ParseError>
 parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
+  auto old_json = *json;
+
   if (json->len() == 0) {
     return ParseError::Truncated;
   }
-  if (json->remove_first() != '{') {
+  if (!json->remove_prefix("{")) {
     return ParseError::ExpectedLBrace;
   }
   auto obj = Object<A, SizeT>(10);
@@ -313,17 +315,20 @@ parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
   for (;;) {
     auto parsed_key = parse_string(json);
     if (parsed_key.is_error()) [[unlikely]] {
+      *json = old_json;
       return parsed_key.error_unchecked();
     }
 
     json->remove_leading_chars_in_set(WHITESPACE);
     if (!json->remove_prefix(":")) [[unlikely]] {
+      *json = old_json;
       return ParseError::ExpectedColon;
     }
     json->remove_leading_chars_in_set(" \n\r\t");
 
     auto parsed_value = parse_value<A, SizeT>(json);
     if (parsed_value.is_error()) [[unlikely]] {
+      *json = old_json;
       return parsed_value.error_unchecked();
     }
 
@@ -332,16 +337,18 @@ parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
 
     json->remove_leading_chars_in_set(WHITESPACE);
 
-    if (json->first() != ',') {
-      if (json->first() == '}') {
+    if (!json->remove_prefix(",")) {
+      if (json->remove_prefix("}")) {
         return obj;
       }
+      *json = old_json;
       return ParseError::ExpectedComma;
     }
 
     json->remove_leading_chars_in_set(WHITESPACE);
 
     if (json->first() == '}') [[unlikely]] {
+      *json = old_json;
       return ParseError::TrailingComma;
     }
   }
@@ -431,6 +438,15 @@ parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept {
       return parsed.error_unchecked();
     }
     return Value<A, SizeT>(parsed.value_unchecked());
+  }
+  if (json->remove_prefix("true")) {
+    return Value<A, SizeT>(true);
+  }
+  if (json->remove_prefix("false")) {
+    return Value<A, SizeT>(false);
+  }
+  if (json->remove_prefix("null")) {
+    return Value<A, SizeT>(Null{});
   }
   return ParseError::ExpectedValue;
 }
