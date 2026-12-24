@@ -193,7 +193,7 @@ public:
   [[nodiscard]] constexpr bool operator==(
       this Option const&                                     self,
       meta::CopyReference<T, meta::RemoveReference<T> const> value) noexcept {
-    return self._ptr != nullptr && self._ptr == &value;
+    return self._ptr != nullptr && *self._ptr == value;
   }
 
   template <typename Self>
