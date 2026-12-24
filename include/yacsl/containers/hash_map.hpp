@@ -25,6 +25,30 @@ public:
   constexpr explicit HashMap(SizeT capacity, A const& allocator = A()) noexcept
       : _nodes(capacity, utils::NIL, allocator) {}
 
+  struct Pair {
+    template <meta::MaybeCVRef<K> KF, typename... Args>
+    constexpr Pair(KF&& key_ref, Args&&... args) noexcept
+        : key(memory::forward<KF>(key_ref)),
+          value(memory::forward<Args>(args)...) {}
+
+    constexpr Pair(K&& key, V&& value) noexcept
+        : key(memory::move(key)), value(memory::move(value)) {}
+    K key;
+    V value;
+  };
+
+  template <meta::RangeOf<Pair> R> constexpr HashMap(R const& range) noexcept {
+    for (auto const& pair : range) {
+      insert(pair.key, pair.value);
+    }
+  }
+
+  constexpr HashMap(ranges::InitializerList<Pair> range) noexcept {
+    for (auto const& pair : range) {
+      insert(pair.key, pair.value);
+    }
+  }
+
   template <meta::MaybeCVRef<K> KF, typename... Args>
   constexpr Result<V&, V&> try_insert(this HashMap& self, KF&& key,
                                       Args&&... args) {
