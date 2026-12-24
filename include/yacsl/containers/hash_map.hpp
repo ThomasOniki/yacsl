@@ -145,6 +145,19 @@ public:
     return Iterator<Self&&>(memory::forward<Self>(self), self._nodes.end());
   }
 
+  constexpr bool operator==(this HashMap const& self,
+                            HashMap const&      other) noexcept {
+    if (self._pair_count != other._pair_count) {
+      return false;
+    }
+    for (auto const& [key, value] : self) {
+      if (other.get_option(key) != value) {
+        return false;
+      }
+    }
+    return true;
+  }
+
 public:
   struct Pair {
     template <meta::MaybeCVRef<K> KF, typename... Args>
