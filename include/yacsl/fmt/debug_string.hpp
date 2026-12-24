@@ -160,11 +160,11 @@ void write_debug_string(char* buf, ranges::GenericStringView<T, usize> str) {
 template <meta::Character T>
 void write_debug_string(containers::String*                 buf,
                         ranges::GenericStringView<T, usize> str) {
-  buf += '"';
+  *buf += '"';
   for (T const chr : str) {
     write_debug_char(buf, chr);
   }
-  buf += '"';
+  *buf += '"';
 }
 
 template <bool IsDebug, meta::Character T>
