@@ -30,7 +30,7 @@ assert_eq(T&& lhs, U&& rhs,
   if (lhs != rhs) [[unlikely]] {
     panic(fmt::format("assert_eq failed!\n"
                       "lhs: {}\n"
-                      "rhs: {}\n",
+                      "rhs: {}",
                       memory::forward<T>(lhs), memory::forward<U>(rhs)),
           location);
   }
@@ -41,7 +41,7 @@ constexpr void assert_eq(T&& lhs, U&& rhs, fmt::FormatString<Args...> fmt,
   if (lhs != rhs) [[unlikely]] {
     panic(fmt::format("assert_eq failed!\n"
                       "lhs: {}\n"
-                      "rhs: {}\n",
+                      "rhs: {}",
                       memory::forward<T>(lhs), memory::forward<U>(rhs)) +
           fmt::format(fmt, memory::forward<Args>(args)...));
   }
