@@ -224,7 +224,7 @@ parse_unsigned(ranges::GenericStringView<char, SizeT>* json) noexcept {
   if (!digits.contains(json->first())) [[unlikely]] {
     return ParseError::ExpectedDigit;
   }
-  T num = json->remove_first() - '0';
+  T num = static_cast<T>(json->remove_first() - '0');
 
   if (json->len() == 0) {
     return num;
@@ -236,7 +236,7 @@ parse_unsigned(ranges::GenericStringView<char, SizeT>* json) noexcept {
 
   while (digits.contains(json->first()) && json->len() > 0) {
     num *= 10;
-    num += json->remove_first() - '0';
+    num += static_cast<T>(json->remove_first() - '0');
   }
 
   return num;
@@ -294,7 +294,7 @@ parse_number(ranges::GenericStringView<char, SizeT>* json) noexcept {
 
     while (digits.contains(json->first()) && json->len() > 0) {
       mul /= 10;
-      num += (json->remove_first() - '0') * mul;
+      num += static_cast<T>((json->remove_first() - '0')) * mul;
     }
   }
 

@@ -29,10 +29,18 @@ template <typename T, typename U> constexpr T pow10(U exp) noexcept {
     return ret;
   }
   if constexpr (meta::SameAs<T, float>) {
+#ifdef _GNU_SOURCE
     return ::pow10f(static_cast<float>(exp));
+#else
+    return ::powf(static_cast<float>(exp), 10);
+#endif
   }
   if constexpr (meta::SameAs<T, double>) {
+#ifdef _GNU_SOURCE
     return ::pow10(static_cast<double>(exp));
+#else
+    return ::pow(static_cast<double>(exp), 10);
+#endif
   }
 }
 
