@@ -188,7 +188,7 @@ public:
   }
   [[nodiscard]] constexpr bool operator==(this GenericString const& self,
                                           T const* cstr) noexcept {
-    return self.view() == ranges::GenericStringView(cstr);
+    return self.view() == ranges::GenericStringView<T, SizeT>(cstr);
   }
 
   [[nodiscard]] constexpr ranges::GenericStringView<T, SizeT>
