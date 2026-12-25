@@ -47,13 +47,15 @@ constexpr void fail(debug::SourceLocation location =
   debug::log_error("Test failed at {}.", location);
   status() = false;
 }
-constexpr void fail(containers::String const& formatted) noexcept {
-  debug::log_error(formatted);
+constexpr void fail(containers::String const& formatted,
+                    debug::SourceLocation     location =
+                        debug::SourceLocation::current()) noexcept {
+  debug::log_error(formatted, location);
   status() = false;
 }
 template <typename... Args>
 void fail(fmt::FormatString<Args...> const& fmt, Args&&... args) noexcept {
-  debug::log_error(fmt::format("Test failed at {}.\n", fmt.source_location()) +
+  debug::log_error(containers::String("Test failed!\n") +
                    fmt::format(fmt, memory::forward<Args>(args)...));
   status() = false;
 }

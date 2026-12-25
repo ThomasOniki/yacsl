@@ -11,17 +11,14 @@ inline void
 expect(bool                  cond,
        debug::SourceLocation location = debug::SourceLocation::current()) {
   if (!cond) [[unlikely]] {
-    fail(fmt::format("expect failed at {}\n"
-                     "stacktrace:\n{}",
-                     location, debug::StackTrace::current()));
+    fail("expect failed!\n", location);
   }
 }
 template <typename... Args>
 void expect(bool cond, fmt::FormatString<Args...> const& fmt, Args&&... args) {
   if (!cond) [[unlikely]] {
-    fail(fmt::format("expect failed at {}\n", fmt.source_location()) +
-         fmt::format(fmt, memory::forward<Args>(args)...) +
-         fmt::format("\nstacktrace:\n{}", debug::StackTrace::current()));
+    fail(containers::String("expect failed!\n", fmt.source_location()) +
+         fmt::format(fmt, memory::forward<Args>(args)...));
   }
 }
 
@@ -30,25 +27,22 @@ constexpr void expect_eq(T&& lhs, U&& rhs,
                          debug::SourceLocation location =
                              debug::SourceLocation::current()) noexcept {
   if (lhs != rhs) [[unlikely]] {
-    fail(fmt::format("expect_eq failed at {}\n"
+    fail(fmt::format("expect_eq failed!\n"
                      "lhs: {}\n"
-                     "rhs: {}\n"
-                     "stacktrace:\n{}",
-                     location, memory::forward<T>(lhs), memory::forward<U>(rhs),
-                     debug::StackTrace::current()));
+                     "rhs: {}\n",
+                     memory::forward<T>(lhs), memory::forward<U>(rhs)),
+         location);
   }
 }
 template <typename T, typename U, typename... Args>
 constexpr void expect_eq(T&& lhs, U&& rhs, fmt::FormatString<Args...> fmt,
                          Args&&... args) noexcept {
   if (lhs != rhs) [[unlikely]] {
-    fail(fmt::format("expect_eq failed at {}\n"
+    fail(fmt::format("expect_eq failed!\n"
                      "lhs: {}\n"
                      "rhs: {}\n",
-                     fmt.source_location(), memory::forward<T>(lhs),
-                     memory::forward<U>(rhs)) +
-         fmt::format(fmt, memory::forward<Args>(args)...) +
-         fmt::format("\nstacktrace:\n{}", debug::StackTrace::current()));
+                     memory::forward<T>(lhs), memory::forward<U>(rhs)) +
+         fmt::format(fmt, memory::forward<Args>(args)...));
   }
 }
 

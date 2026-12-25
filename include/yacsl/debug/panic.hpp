@@ -10,21 +10,13 @@
 namespace yacsl::debug {
 
 [[noreturn]] void
-panic_impl(containers::String const& formatted) noexcept YACSL_API;
-
-[[noreturn]] inline void
-panic(SourceLocation location = SourceLocation::current()) noexcept {
-  panic_impl(fmt::format("panic at {}\n"
-                         "stacktrace:\n{}",
-                         location, StackTrace::current()));
-}
+panic(containers::String const& formatted = "(no message provided)",
+      SourceLocation location = SourceLocation::current()) noexcept YACSL_API;
 
 template <typename... Args>
 [[noreturn]]
 void panic(fmt::FormatString<Args...> const& fmt, Args&&... args) noexcept {
-  panic_impl(fmt::format("panic at {}\n", fmt.source_location()) +
-             fmt::format(fmt, memory::forward<Args>(args)...) +
-             fmt::format("\nstacktrace:\n{}", StackTrace::current()));
+  panic(fmt::format(fmt, memory::forward<Args>(args)...));
 }
 
 #ifdef NDEBUG
@@ -40,9 +32,8 @@ template <typename... Args>
 [[noreturn]]
 void unreachable(fmt::FormatString<Args...> const& fmt,
                  Args&&... args) noexcept {
-  panic_impl(fmt::format("unreachable called at {}\n", fmt.source_location()) +
-             fmt::format(fmt, memory::forward<Args>(args)...) +
-             fmt::format("\nstacktrace:\n{}", StackTrace::current()));
+  panic(containers::String("[UNREACHABLE] ") +
+        fmt::format(fmt, memory::forward<Args>(args)...));
 }
 
 #endif

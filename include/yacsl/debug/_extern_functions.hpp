@@ -6,7 +6,9 @@
 
 namespace yacsl::debug::detail {
 
-extern void extern_log_error(ranges::StringView msg) YACSL_API;
+extern void
+extern_log_error(ranges::StringView msg,
+                 SourceLocation location = SourceLocation::current()) YACSL_API;
 
 [[noreturn]] extern void extern_panic(
     ranges::StringView msg,

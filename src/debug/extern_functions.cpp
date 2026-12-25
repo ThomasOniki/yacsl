@@ -8,13 +8,12 @@
 
 namespace yacsl::debug::detail {
 
-void extern_log_error(ranges::StringView msg) { log_error(msg); }
+void extern_log_error(ranges::StringView msg, SourceLocation location) {
+  log_error(msg, location);
+}
 
 void extern_panic(ranges::StringView msg, SourceLocation location) noexcept {
-  panic_impl(fmt::format("panic at {}\n"
-                         "{}\n"
-                         "stacktrace:\n{}",
-                         location, msg, StackTrace::current()));
+  panic(msg, location);
 }
 
 } // namespace yacsl::debug::detail

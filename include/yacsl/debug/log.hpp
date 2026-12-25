@@ -34,29 +34,44 @@ public:
 
   static constexpr Level DEFAULT_LOG_LEVEL = Level::Info;
 
-  Logger(fs::File&& output, fs::File&& error, Level lvl) noexcept
-      : _output(memory::move(output)), _error(memory::move(error)),
-        _level(lvl) {}
-  explicit Logger(Level lvl) noexcept
-      : _output(fs::File::open_stdout()), _error(fs::File::open_stderr()),
-        _level(lvl) {}
+  struct CreateInfo {
+    fs::File output;
+    fs::File error;
+    Level    level;
+    Level    stacktrace_level;
+  };
+
+  Logger(CreateInfo info) noexcept
+      : _output(memory::move(info.output)), _error(memory::move(info.error)),
+        _level(info.level) {}
 
   Logger(fs::File&& output, fs::File&& error) noexcept
       : _output(memory::move(output)), _error(memory::move(error)) {
-    char const* env_lvl = getenv("YACSL_LOG_LEVEL");
-    if (env_lvl == nullptr) {
-      return;
-    }
-    auto name = ranges::StringView(env_lvl);
-
     containers::StackArray<ranges::StringView, 10> level_names = {
         "trace3",  "trace2", "trace1", "debug", "info",
         "warning", "error",  "panic",  "none",
     };
-    for (auto const idx : level_names.indices()) {
-      if (name == level_names[idx]) {
-        _level = static_cast<Level>(idx);
-        break;
+
+    char const* env_lvl = getenv("YACSL_LOG_LEVEL");
+
+    if (env_lvl != nullptr) {
+      auto name = ranges::StringView(env_lvl);
+      for (auto const idx : level_names.indices()) {
+        if (name == level_names[idx]) {
+          _level = static_cast<Level>(idx);
+          break;
+        }
+      }
+    }
+
+    char const* env_stacktrace_lvl = getenv("YACSL_STACKTRACE_LEVEL");
+    if (env_stacktrace_lvl != nullptr) {
+      auto name = ranges::StringView(env_stacktrace_lvl);
+      for (auto const idx : level_names.indices()) {
+        if (name == level_names[idx]) {
+          _stacktrace_level = static_cast<Level>(idx);
+          break;
+        }
       }
     }
   }
@@ -78,7 +93,12 @@ public:
 
   void flush(this Logger& self) noexcept {
     self._work.store(Work::Flush, threads::MemoryOrder::Release);
-    self._ring.push({.formatted = "", .level = Level::None});
+    self._ring.push({
+        .formatted  = "",
+        .stacktrace = StackTrace(),
+        .location   = SourceLocation(),
+        .level      = Level::None,
+    });
     while (self._work.load(threads::MemoryOrder::Acquire) == Work::Flush) {
       sched_yield();
     }
@@ -130,12 +150,12 @@ public:
     self.log(Level::Panic, fmt, memory::forward<Args>(args)...);
   }
 
-  void log(this Logger& self, Level lvl,
-           containers::String const& formatted) noexcept {
+  void log(this Logger& self, Level lvl, containers::String const& formatted,
+           SourceLocation location = SourceLocation::current()) noexcept {
     if (lvl < self._level) {
       return;
     }
-    self._ring.emplace(formatted, lvl);
+    self._ring.emplace(formatted, StackTrace::current(), location, lvl);
   }
 
   template <typename... Args>
@@ -144,17 +164,19 @@ public:
     if (lvl < self._level) {
       return;
     }
-    self.log(lvl, fmt::format(fmt, memory::forward<Args>(args)...));
+    self.log(lvl, fmt::format(fmt, memory::forward<Args>(args)...),
+             fmt.source_location());
   }
 
 private:
   struct Message {
-    alignas(32) containers::String formatted;
-    Level level;
+    containers::String formatted;
+    StackTrace         stacktrace;
+    SourceLocation     location;
+    Level              level;
   };
 
   void write_message(this Logger& self, Message const& msg) {
-
     constexpr containers::StackArray<ranges::StringView, 10> prefixes = {
         "[TRACE 3] ", "[TRACE 2] ", "[TRACE 1] ", "[DEBUG] ", "[INFO] ",
         "[NOTICE] ",  "[WARNING] ", "[ERROR] ",   "[PANIC] ", "",
@@ -168,31 +190,22 @@ private:
             "[[41mPANIC[0m] ",   "",
     };
 
-    if (msg.level >= Level::Error) {
-      if (msg.level == Level::None) {
-        self._error.write(msg.formatted.bytes());
-      } else {
-        containers::String buf;
-        ranges::StringView lvl_str =
-            self._error.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
-                                 : prefixes[static_cast<u8>(msg.level)];
-        char* data = buf.grow(lvl_str.len() + msg.formatted.len() + 1);
-        memory::copy(lvl_str.slice(), data);
-        memory::copy(msg.formatted.slice(), data + lvl_str.len());
-        data[lvl_str.len() + msg.formatted.len()] = '\n';
-        self._error.write(buf.bytes());
-      }
-    } else {
-      containers::String buf;
-      ranges::StringView lvl_str =
-          self._output.is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
-                                : prefixes[static_cast<u8>(msg.level)];
-      char* data = buf.grow(lvl_str.len() + msg.formatted.len() + 1);
-      memory::copy(lvl_str.slice(), data);
-      memory::copy(msg.formatted.slice(), data + lvl_str.len());
-      data[lvl_str.len() + msg.formatted.len()] = '\n';
-      self._output.write(buf.bytes());
+    if (msg.level == Level::None) {
+      self._error.write(msg.formatted.bytes());
+      return;
     }
+
+    fs::File* file = msg.level >= Level::Error ? &self._error : &self._output;
+
+    ranges::StringView prefix =
+        file->is_tty() ? colored_prefixes[static_cast<u8>(msg.level)]
+                       : prefixes[static_cast<u8>(msg.level)];
+    containers::String full =
+        msg.level >= self._stacktrace_level
+            ? fmt::format("{}{}\n{}\n{}", prefix, msg.formatted, msg.location,
+                          msg.stacktrace)
+            : fmt::format("{}{}\n", prefix, msg.formatted);
+    file->write(full.bytes());
   }
 
   static void* work(void* pvoid) noexcept {
@@ -227,18 +240,19 @@ private:
     Flush = 1,
     Stop  = 2,
   };
-  threads::Thread       _worker = {work, static_cast<void*>(this)};
-  threads::Atomic<Work> _work   = Work::Spin;
-  Level                 _level  = DEFAULT_LOG_LEVEL;
+  threads::Thread       _worker           = {work, static_cast<void*>(this)};
+  threads::Atomic<Work> _work             = Work::Spin;
+  Level                 _level            = DEFAULT_LOG_LEVEL;
+  Level                 _stacktrace_level = Level::Error;
 };
 
 inline void flush_logger() noexcept { Logger::get_default_instance().flush(); }
 
 // lvl is used to determine if it needs to output to the output file or error
 // file.
-inline void log(Logger::Level             lvl,
-                containers::String const& formatted) noexcept {
-  Logger::get_default_instance().log(lvl, formatted);
+inline void log(Logger::Level lvl, containers::String const& formatted,
+                SourceLocation location = SourceLocation::current()) noexcept {
+  Logger::get_default_instance().log(lvl, formatted, location);
 }
 template <typename... Args>
 void log(Logger::Level lvl, fmt::FormatString<Args...> const& fmt,
@@ -246,29 +260,45 @@ void log(Logger::Level lvl, fmt::FormatString<Args...> const& fmt,
   Logger::get_default_instance().log(lvl, fmt, memory::forward<Args>(args)...);
 }
 
-inline void log_trace3(containers::String const& formatted) noexcept {
-  log(Logger::Level::Trace3, formatted);
+inline void
+log_trace3(containers::String const& formatted,
+           SourceLocation location = SourceLocation::current()) noexcept {
+  log(Logger::Level::Trace3, formatted, location);
 }
-inline void log_trace2(containers::String const& formatted) noexcept {
-  log(Logger::Level::Trace2, formatted);
+inline void
+log_trace2(containers::String const& formatted,
+           SourceLocation location = SourceLocation::current()) noexcept {
+  log(Logger::Level::Trace2, formatted, location);
 }
-inline void log_trace1(containers::String const& formatted) noexcept {
-  log(Logger::Level::Trace1, formatted);
+inline void
+log_trace1(containers::String const& formatted,
+           SourceLocation location = SourceLocation::current()) noexcept {
+  log(Logger::Level::Trace1, formatted, location);
 }
-inline void log_debug(containers::String const& formatted) noexcept {
-  log(Logger::Level::Debug, formatted);
+inline void
+log_debug(containers::String const& formatted,
+          SourceLocation location = SourceLocation::current()) noexcept {
+  log(Logger::Level::Debug, formatted, location);
 }
-inline void log_info(containers::String const& formatted) noexcept {
-  log(Logger::Level::Info, formatted);
+inline void
+log_info(containers::String const& formatted,
+         SourceLocation location = SourceLocation::current()) noexcept {
+  log(Logger::Level::Info, formatted, location);
 }
-inline void log_notice(containers::String const& formatted) noexcept {
-  log(Logger::Level::Notice, formatted);
+inline void
+log_notice(containers::String const& formatted,
+           SourceLocation location = SourceLocation::current()) noexcept {
+  log(Logger::Level::Notice, formatted, location);
 }
-inline void log_warning(containers::String const& formatted) noexcept {
-  log(Logger::Level::Warning, formatted);
+inline void
+log_warning(containers::String const& formatted,
+            SourceLocation location = SourceLocation::current()) noexcept {
+  log(Logger::Level::Warning, formatted, location);
 }
-inline void log_error(containers::String const& formatted) noexcept {
-  log(Logger::Level::Error, formatted);
+inline void
+log_error(containers::String const& formatted,
+          SourceLocation location = SourceLocation::current()) noexcept {
+  log(Logger::Level::Error, formatted, location);
 }
 
 template <typename... Args>

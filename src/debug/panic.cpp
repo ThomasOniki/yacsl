@@ -7,8 +7,9 @@
 
 namespace yacsl::debug {
 
-[[noreturn]] void panic_impl(containers::String const& formatted) noexcept {
-  log(Logger::Level::Panic, formatted);
+[[noreturn]] void panic(containers::String const& formatted,
+                        SourceLocation            location) noexcept {
+  log(Logger::Level::Panic, formatted, location);
   flush_logger();
   abort();
 }

@@ -72,10 +72,12 @@ static void log_to_file(yacsl::debug::Logger::Level              lvl,
   yacsl::fs::OpenFlags flags = yacsl::fs::OpenFlags::Write |
                                yacsl::fs::OpenFlags::Create |
                                yacsl::fs::OpenFlags::Truncate;
-  yacsl::debug::Logger logger(
-      yacsl::fs::File::open("test_logs.txt", flags).value(),
-      yacsl::fs::File::open("test_logs.txt", flags).value(),
-      yacsl::debug::Logger::Level::Trace3);
+  yacsl::debug::Logger logger({
+      .output           = yacsl::fs::File::open("test_logs.txt", flags).value(),
+      .error            = yacsl::fs::File::open("test_logs.txt", flags).value(),
+      .level            = yacsl::debug::Logger::Level::Trace3,
+      .stacktrace_level = yacsl::debug::Logger::Level::None,
+  });
   logger.log(lvl, fmt, yacsl::memory::forward<Args>(args)...);
 }
 

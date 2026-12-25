@@ -11,18 +11,15 @@ namespace yacsl::debug {
 constexpr void assert_(bool           cond,
                        SourceLocation location = SourceLocation::current()) {
   if (!cond) [[unlikely]] {
-    panic_impl(fmt::format("assert failed at {}\n"
-                           "stacktrace:\n{}",
-                           location, StackTrace::current()));
+    panic("assertion failed!", location);
   }
 }
 template <typename... Args>
 constexpr void assert_(bool cond, fmt::FormatString<Args...> const& fmt,
                        Args&&... args) {
   if (!cond) [[unlikely]] {
-    panic_impl(fmt::format("assert failed at {}\n", fmt.source_location()) +
-               fmt::format(fmt, memory::forward<Args>(args)...) +
-               fmt::format("\nstacktrace:\n{}", StackTrace::current()));
+    panic(containers::String("assertion failed!") +
+          fmt::format(fmt, memory::forward<Args>(args)...));
   }
 }
 
@@ -31,25 +28,22 @@ constexpr void
 assert_eq(T&& lhs, U&& rhs,
           SourceLocation location = SourceLocation::current()) noexcept {
   if (lhs != rhs) [[unlikely]] {
-    panic_impl(fmt::format("assert_eq failed at {}\n"
-                           "lhs: {}\n"
-                           "rhs: {}\n"
-                           "stacktrace:\n{}",
-                           location, memory::forward<T>(lhs),
-                           memory::forward<U>(rhs), StackTrace::current()));
+    panic(fmt::format("assert_eq failed!\n"
+                      "lhs: {}\n"
+                      "rhs: {}\n",
+                      memory::forward<T>(lhs), memory::forward<U>(rhs)),
+          location);
   }
 }
 template <typename T, typename U, typename... Args>
 constexpr void assert_eq(T&& lhs, U&& rhs, fmt::FormatString<Args...> fmt,
                          Args&&... args) noexcept {
   if (lhs != rhs) [[unlikely]] {
-    panic_impl(fmt::format("assert_eq failed at {}\n"
-                           "lhs: {}\n"
-                           "rhs: {}\n",
-                           fmt.source_location(), memory::forward<T>(lhs),
-                           memory::forward<U>(rhs)) +
-               fmt::format(fmt, memory::forward<Args>(args)...) +
-               fmt::format("\nstacktrace:\n{}", StackTrace::current()));
+    panic(fmt::format("assert_eq failed!\n"
+                      "lhs: {}\n"
+                      "rhs: {}\n",
+                      memory::forward<T>(lhs), memory::forward<U>(rhs)) +
+          fmt::format(fmt, memory::forward<Args>(args)...));
   }
 }
 
