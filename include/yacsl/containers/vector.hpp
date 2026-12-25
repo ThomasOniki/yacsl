@@ -107,6 +107,12 @@ public:
     return popped;
   }
 
+  constexpr ranges::Slice<T, SizeT> grow(this Vector& self YACSL_LIFETIMEBOUND,
+                                         SizeT             count) noexcept {
+    self.resize(self._len + count);
+    return {self.end() - count, count};
+  }
+
   constexpr void clear(this Vector& self) noexcept { self.pop(self._len); }
 
   constexpr void reserve(this Vector& self, SizeT capacity);
