@@ -84,7 +84,7 @@ char* write_debug_char(YACSL_LIFETIMEBOUND char* buf, T chr) {
 }
 
 inline void _write_debug_char_below0x20(containers::String* buf, char chr) {
-  char* str = nullptr;
+  ranges::Slice<char> str;
   switch (chr) {
   case '\n':
     str    = buf->grow(2);
@@ -124,7 +124,8 @@ inline void _write_debug_char_below0x20(containers::String* buf, char chr) {
       str    = buf->grow(4);
       str[0] = '\\';
       str[1] = 'x';
-      memory::copy({&table[static_cast<usize>(chr - 0x10) * 2], 2}, str + 2);
+      memory::copy({&table[static_cast<usize>(chr - 0x10) * 2], 2},
+                   str.data() + 2);
     }
   }
 }
@@ -139,7 +140,7 @@ void write_debug_char(containers::String* buf, T chr) {
   if (uchr >= 0x20) {
     if (uchr == 0x7F) {
       using ranges::operator""_sv;
-      memory::copy("\x7F"_sv.slice(), buf->grow(4));
+      memory::copy("\x7F"_sv.slice(), buf->grow(4).data());
     } else {
       write_char(buf, chr);
     }

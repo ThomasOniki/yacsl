@@ -221,15 +221,15 @@ static void check_file(char const* path, yacsl::ranges::StringView expected) {
 
   yacsl::containers::String buf;
 
-  ssize_t result = ::read(fildes, buf.grow(64), 64);
+  ssize_t result = ::read(fildes, buf.grow(64).data(), 64);
 
   while (result != 0) {
     yacsl::debug::assert_(result != -1);
 #ifdef _WIN32
-    result = ::read(fildes, buf.grow(static_cast<yacsl::usize>(result)),
+    result = ::read(fildes, buf.grow(static_cast<yacsl::usize>(result)).data(),
                     static_cast<unsigned int>(result));
 #else
-    result = ::read(fildes, buf.grow(static_cast<yacsl::usize>(result)),
+    result = ::read(fildes, buf.grow(static_cast<yacsl::usize>(result)).data(),
                     static_cast<size_t>(result));
 #endif
   }
@@ -293,8 +293,9 @@ static void check_fd_output(int file, yacsl::ranges::StringView expected) {
 #endif
   yacsl::containers::String output;
 #ifdef _WIN32
-  DWORD   result  = 0;
-  WINBOOL success = ReadFile(file, output.grow(512), 512, &result, nullptr);
+  DWORD   result = 0;
+  WINBOOL success =
+      ReadFile(file, output.grow(512).data(), 512, &result, nullptr);
   if (success == FALSE) [[unlikely]] {
     DWORD err = GetLastError();
     if (err != ERROR_BROKEN_PIPE) {
@@ -302,12 +303,13 @@ static void check_fd_output(int file, yacsl::ranges::StringView expected) {
     }
   }
 #else
-  ssize_t result = ::read(file, output.grow(512), 512);
+  ssize_t result = ::read(file, output.grow(512).data(), 512);
 #endif
 #ifdef _WIN32
   while (result > 0) {
-    success = ReadFile(file, output.grow(static_cast<yacsl::usize>(result)),
-                       512, &result, nullptr);
+    success =
+        ReadFile(file, output.grow(static_cast<yacsl::usize>(result)).data(),
+                 512, &result, nullptr);
     if (success == FALSE) [[unlikely]] {
       DWORD err = GetLastError();
       if (err != ERROR_BROKEN_PIPE) {
@@ -317,7 +319,8 @@ static void check_fd_output(int file, yacsl::ranges::StringView expected) {
   }
 #else
   while (result > 0) {
-    result = ::read(file, output.grow(static_cast<yacsl::usize>(result)), 512);
+    result = ::read(file, output.grow(static_cast<yacsl::usize>(result)).data(),
+                    512);
   }
   yacsl::debug::assert_(result != -1);
 #endif

@@ -293,11 +293,11 @@ Process::spawn(char const* const* argv, SpawnOpts const& opts) noexcept {
 static containers::String drain_pipe(Process::Output* output) noexcept {
   static constexpr usize read_size = 1024;
   containers::String     data;
-  ranges::Slice<u8>      bytes =
-      ranges::Slice<char>(data.grow(read_size), read_size).bytes();
-  usize result = output->read(bytes);
+  ranges::Slice<u8>      bytes  = data.grow(read_size).bytes();
+  usize                  result = output->read(bytes);
   while (result != 0) {
-    bytes  = ranges::Slice<char>(data.grow(result), read_size).bytes();
+    data.grow(result);
+    bytes  = data.bytes().last_n(read_size);
     result = output->read(bytes);
   }
   return data.resize(data.len() - read_size);

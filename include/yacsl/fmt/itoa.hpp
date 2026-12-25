@@ -62,8 +62,7 @@ template <meta::Integral T>
 constexpr void itoa(containers::String* buf, T value,
                     ranges::StringView charset = "0123456789") noexcept {
   u32 len = count_digits(value, static_cast<u32>(charset.len()));
-  buf->grow(len);
-  itoa_from_end(buf->end(), value, charset);
+  itoa_from_end(buf->grow(len).end(), value, charset);
 }
 template <meta::Integral T>
 constexpr containers::String

@@ -60,7 +60,7 @@ public:
 
   constexpr GenericString& append(this GenericString& self YACSL_LIFETIMEBOUND,
                                   T const* ptr, SizeT len) noexcept {
-    memory::copy({ptr, len}, self.grow(len));
+    memory::copy({ptr, len}, self.grow(len).data());
     return self;
   }
   constexpr GenericString& append(this GenericString& self YACSL_LIFETIMEBOUND,
@@ -84,7 +84,7 @@ public:
 
   constexpr GenericString& append(this GenericString& self YACSL_LIFETIMEBOUND,
                                   T                        chr) noexcept {
-    *self.grow(1) = chr;
+    self.data_.push(chr);
     return self;
   }
 
@@ -141,12 +141,10 @@ public:
     return self;
   }
 
-  // This doesn't initialize the new memory but adds count to size. It is useful
-  // for characters you want to memcpy into. It returns new_end - count.
-  constexpr T* grow(this GenericString& self YACSL_LIFETIMEBOUND,
-                    SizeT                    count) noexcept {
+  constexpr ranges::Slice<T, SizeT>
+  grow(this GenericString& self YACSL_LIFETIMEBOUND, SizeT count) noexcept {
     self.data_.resize(self.data_.len() + count);
-    return self.data_.end() - count;
+    return {self.data_.end() - count, count};
   }
 
   constexpr GenericString&

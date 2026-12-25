@@ -27,10 +27,10 @@ template <meta::Character T>
 void pad_char(containers::String* buf, T chr, PaddingOptions opts) {
   u32 len = char_len(chr);
   if (len >= opts.width) {
-    write_char(buf->grow(len), chr);
+    write_char(buf->grow(len).data(), chr);
     return;
   }
-  char* begin      = buf->grow(opts.width);
+  char* begin      = buf->grow(opts.width).data();
   u32   pad_amount = opts.width - len;
   if (opts.align == FormatStringParser::Align::Right) {
     write_char(begin + pad_amount, chr);
@@ -49,14 +49,14 @@ void pad_debug_char(containers::String* buf, T chr, PaddingOptions opts) {
   u32 len = debug_char_len(chr);
   // +2 for the quotes
   if (len + 2 >= opts.width) {
-    char* str = buf->grow(len + 2);
+    char* str = buf->grow(len + 2).data();
     str[0]    = '\'';
     ++str;
     str[len] = '\'';
     write_debug_char(str, chr);
     return;
   }
-  char* str = buf->grow(opts.width);
+  char* str = buf->grow(opts.width).data();
   if (opts.align == FormatStringParser::Align::Right) {
     u32 pad_amount  = opts.width - len;
     str[pad_amount] = '\'';
@@ -95,7 +95,7 @@ void pad_string_left_aligned(containers::String*                 buf,
   }
 
   u32 pad_amount = opts.width - static_cast<u32>(real_len);
-  memset(buf->grow(pad_amount), opts.fill, pad_amount);
+  memset(buf->grow(pad_amount).data(), opts.fill, pad_amount);
 }
 
 template <bool IsDebug, meta::Character T>
@@ -107,7 +107,7 @@ void pad_string_right_aligned(containers::String*                 buf,
     write_maybe_debug_string<IsDebug>(buf, str);
     return;
   }
-  char*     begin = buf->grow(opts.width);
+  char*     begin = buf->grow(opts.width).data();
   u32 const pad   = static_cast<u32>(opts.width - real_len);
   memset(begin, opts.fill, pad);
   write_maybe_debug_string<IsDebug>(begin + pad, str);
@@ -122,7 +122,7 @@ void pad_string_middle_aligned(containers::String*                 buf,
     write_maybe_debug_string<IsDebug>(buf, str);
     return;
   }
-  char*     begin = buf->grow(opts.width);
+  char*     begin = buf->grow(opts.width).data();
   u32 const pad   = static_cast<u32>(opts.width - real_len);
   memset(begin, opts.fill, opts.width);
   write_maybe_debug_string<IsDebug>(begin + pad / 2, str);
@@ -183,13 +183,14 @@ void pad_integral(containers::String* buf, T value,
   // If value >= powers[opts.width], value has width or more digits. If it does,
   // you should skip padding and just use itoa.
   if (opts.width < max_len && value >= powers[opts.width]) {
-    char* str = buf->grow(count_digits(value, Charset.len()) + Prefix.len());
+    char* str =
+        buf->grow(count_digits(value, Charset.len()) + Prefix.len()).data();
     memory::copy(Prefix.slice(), str);
     itoa_from_end(buf->end(), value, Charset.view());
     return;
   }
 
-  char* begin = buf->grow(opts.width);
+  char* begin = buf->grow(opts.width).data();
   if (opts.align == FormatStringParser::Align::Right) {
     char* prefix_begin =
         itoa_from_end(buf->end(), value, Charset.view()) - Prefix.len();

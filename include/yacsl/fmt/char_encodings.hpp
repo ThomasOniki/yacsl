@@ -111,20 +111,21 @@ char* write_char(YACSL_LIFETIMEBOUND char* buf, T chr) {
 template <meta::Character T, usize N, typename A, typename SizeT>
 void write_char(containers::GenericString<char, N, A, SizeT>* buf, T chr) {
   if (sizeof(T) == 1 || chr < 0x80) {
-    write_char1(buf->grow(1), static_cast<char8_t>(chr));
+    write_char1(buf->grow(1).data(), static_cast<char8_t>(chr));
   } else if (chr < 0x800) {
-    write_char2(buf->grow(2), static_cast<char32_t>(chr));
+    write_char2(buf->grow(2).data(), static_cast<char32_t>(chr));
   } else if (sizeof(T) == 2 && chr >= 0xD800 && chr < 0xE000) {
     static thread_local char32_t high;
     if (chr < 0xDC00) {
       high = static_cast<char32_t>(chr);
     } else {
-      write_low_surrogate(buf->grow(4), high, static_cast<char32_t>(chr));
+      write_low_surrogate(buf->grow(4).data(), high,
+                          static_cast<char32_t>(chr));
     }
   } else if (chr < 0x10000) {
-    write_char3(buf->grow(3), static_cast<char32_t>(chr));
+    write_char3(buf->grow(3).data(), static_cast<char32_t>(chr));
   } else {
-    write_char4(buf->grow(4), static_cast<char32_t>(chr));
+    write_char4(buf->grow(4).data(), static_cast<char32_t>(chr));
   }
 }
 
@@ -185,7 +186,7 @@ template <meta::Character T, usize N, typename A, typename SizeT>
 void write_string(containers::GenericString<char, N, A, SizeT>* buf,
                   ranges::GenericStringView<T, usize>           str) {
   if constexpr (sizeof(T) == 1) {
-    memory::copy(str.bytes(), reinterpret_cast<u8*>(buf->grow(str.len())));
+    memory::copy(str.bytes(), buf->grow(str.len()).bytes().data());
     return;
   }
   for (T const chr : str) {
