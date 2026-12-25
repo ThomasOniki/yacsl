@@ -75,8 +75,8 @@ bool File::is_tty(this File const& self) noexcept {
   return static_cast<bool>(self._is_tty);
 }
 
-[[nodiscard]] containers::Error<OpenError> File::access(Path const& path,
-                                                        AccessFlags flags) {
+[[nodiscard]] containers::Result<utils::Nil, OpenError>
+File::access(Path const& path, AccessFlags flags) {
   SECURITY_DESCRIPTOR desc       = {};
   DWORD               needed_len = 0;
   if (GetFileSecurityA(path.c_str(), DACL_SECURITY_INFORMATION, &desc,

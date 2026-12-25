@@ -1,7 +1,6 @@
 #pragma once
 
 // IWYU pragma: begin_exports
-#include "yacsl/containers/error.hpp"
 #include "yacsl/containers/function.hpp"
 #include "yacsl/containers/maybe_owning.hpp"
 #include "yacsl/containers/nttp_string.hpp"

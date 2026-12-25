@@ -2,7 +2,6 @@
 
 #include "yacsl/compiler/attributes.hpp"
 #include "yacsl/compiler/export.hpp"
-#include "yacsl/containers/error.hpp"
 #include "yacsl/containers/result.hpp"
 #include "yacsl/containers/vector.hpp"
 #include "yacsl/fs/common.hpp"
@@ -11,6 +10,7 @@
 #include "yacsl/meta/qualifiers.hpp"
 #include "yacsl/ranges/slice.hpp"
 #include "yacsl/type_aliases.hpp"
+#include "yacsl/utils/nil.hpp"
 
 namespace yacsl::fs {
 
@@ -29,8 +29,8 @@ public:
   [[nodiscard]] static File open_stdout() noexcept YACSL_API;
   [[nodiscard]] static File open_stderr() noexcept YACSL_API;
 
-  [[nodiscard]] static containers::Error<OpenError> access(Path const& path,
-                                                           AccessFlags flags);
+  [[nodiscard]] static containers::Result<utils::Nil, OpenError>
+  access(Path const& path, AccessFlags flags);
 
   constexpr File(Handle handle = NIL_HANDLE) noexcept : _handle(handle) {}
   ~File() noexcept { close(); }

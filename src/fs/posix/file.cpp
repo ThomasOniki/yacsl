@@ -7,7 +7,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include "yacsl/containers/error.hpp"
 #include "yacsl/debug/panic.hpp"
 #include "yacsl/math/arithmetic.hpp"
 #include "yacsl/meta/limits.hpp"
@@ -90,8 +89,8 @@ bool File::is_tty(this File const& self) noexcept {
   return static_cast<bool>(self._is_tty);
 }
 
-[[nodiscard]] containers::Error<OpenError> File::access(Path const& path,
-                                                        AccessFlags flags) {
+[[nodiscard]] containers::Result<utils::Nil, OpenError>
+File::access(Path const& path, AccessFlags flags) {
   unsigned int mode = 0;
   if (static_cast<u8>(flags & AccessFlags::Read) > 0) {
     mode |= R_OK;
