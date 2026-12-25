@@ -23,7 +23,7 @@ public:
         return;
       }
     }
-    usize len = 0;
+    SizeT len = 0;
     while (cstr[len] != '\0') {
       ++len;
     }
@@ -114,11 +114,11 @@ public:
   }
 
   [[nodiscard]] constexpr GenericStringView
-  without_prefix(this GenericStringView self, usize len) noexcept {
+  without_prefix(this GenericStringView self, SizeT len) noexcept {
     return {self._data + len, self._len - len};
   }
   [[nodiscard]] constexpr GenericStringView
-  without_suffix(this GenericStringView self, usize len) noexcept {
+  without_suffix(this GenericStringView self, SizeT len) noexcept {
     return {self._data, self._len - len};
   }
 
@@ -136,13 +136,13 @@ public:
   }
 
   constexpr GenericStringView remove_prefix(this GenericStringView& self,
-                                            usize len) noexcept {
+                                            SizeT len) noexcept {
     self._data += len;
     self._len -= len;
     return {self._data - len, len};
   }
   constexpr GenericStringView remove_suffix(this GenericStringView& self,
-                                            usize len) noexcept {
+                                            SizeT len) noexcept {
     self._len -= len;
     return {self.end(), len};
   }

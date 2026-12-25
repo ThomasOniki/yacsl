@@ -451,7 +451,7 @@ public:
   }
 
 private:
-  Formatter<ranges::GenericStringView<T>> _impl;
+  Formatter<ranges::GenericStringView<T, SizeT>> _impl;
 };
 
 template <meta::Character T, usize N> class Formatter<T[N]> {

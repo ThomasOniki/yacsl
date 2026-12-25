@@ -83,7 +83,8 @@ enum class ParseError : u8 {
   TrailingCharacters,
 };
 
-static constexpr ranges::GenericStringView<char> WHITESPACE = " \n\r\t";
+template <typename SizeT>
+static constexpr ranges::GenericStringView<char, SizeT> WHITESPACE = " \n\r\t";
 
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 constexpr containers::Result<Value<A, SizeT>, ParseError>
@@ -92,12 +93,12 @@ parse_value(ranges::GenericStringView<char, SizeT>* json) noexcept;
 template <typename A = memory::MainArenaAllocator, typename SizeT = usize>
 constexpr containers::Result<Value<A, SizeT>, ParseError>
 parse(ranges::GenericStringView<char, SizeT> json) noexcept {
-  json.remove_leading_chars_in_set(WHITESPACE);
+  json.remove_leading_chars_in_set(WHITESPACE<SizeT>);
   auto parsed = parse_value(&json);
   if (parsed.is_error()) [[unlikely]] {
     return parsed.error_unchecked();
   }
-  json.remove_trailing_chars_in_set(WHITESPACE);
+  json.remove_trailing_chars_in_set(WHITESPACE<SizeT>);
   if (json.len() > 0) [[unlikely]] {
     return ParseError::TrailingCharacters;
   }
@@ -326,7 +327,7 @@ parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
   }
   auto obj = Object<A, SizeT>(10);
 
-  json->remove_leading_chars_in_set(WHITESPACE);
+  json->remove_leading_chars_in_set(WHITESPACE<SizeT>);
 
   for (;;) {
     auto parsed_key = parse_string(json);
@@ -335,7 +336,7 @@ parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
       return parsed_key.error_unchecked();
     }
 
-    json->remove_leading_chars_in_set(WHITESPACE);
+    json->remove_leading_chars_in_set(WHITESPACE<SizeT>);
     if (!json->remove_prefix(":")) [[unlikely]] {
       *json = old_json;
       return ParseError::ExpectedColon;
@@ -351,7 +352,7 @@ parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
     obj.insert(memory::move(parsed_key.value_unchecked()),
                memory::move(parsed_value.value_unchecked()));
 
-    json->remove_leading_chars_in_set(WHITESPACE);
+    json->remove_leading_chars_in_set(WHITESPACE<SizeT>);
 
     if (!json->remove_prefix(",")) {
       if (json->remove_prefix("}")) {
@@ -361,7 +362,7 @@ parse_object(ranges::GenericStringView<char, SizeT>* json) noexcept {
       return ParseError::ExpectedComma;
     }
 
-    json->remove_leading_chars_in_set(WHITESPACE);
+    json->remove_leading_chars_in_set(WHITESPACE<SizeT>);
 
     if (json->first() == '}') [[unlikely]] {
       *json = old_json;
@@ -386,7 +387,7 @@ parse_array(ranges::GenericStringView<char, SizeT>* json) noexcept {
 
   Array<A, SizeT> arr;
 
-  json->remove_leading_chars_in_set(WHITESPACE);
+  json->remove_leading_chars_in_set(WHITESPACE<SizeT>);
 
   if (json->remove_prefix("]")) {
     return arr;
@@ -400,7 +401,7 @@ parse_array(ranges::GenericStringView<char, SizeT>* json) noexcept {
     }
     arr.push(parsed_value.value_unchecked());
 
-    json->remove_leading_chars_in_set(WHITESPACE);
+    json->remove_leading_chars_in_set(WHITESPACE<SizeT>);
 
     if (json->len() == 0) [[unlikely]] {
       *json = old_json;
@@ -415,7 +416,7 @@ parse_array(ranges::GenericStringView<char, SizeT>* json) noexcept {
       return ParseError::ExpectedComma;
     }
 
-    json->remove_leading_chars_in_set(WHITESPACE);
+    json->remove_leading_chars_in_set(WHITESPACE<SizeT>);
 
     if (json->first() == ']') [[unlikely]] {
       *json = old_json;
