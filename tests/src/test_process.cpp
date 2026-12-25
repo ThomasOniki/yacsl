@@ -513,8 +513,6 @@ static void test_cwd() noexcept {
 }
 
 int main() {
-  yacsl::debug::panic();
-
   yacsl::testing::run("working directory", test_cwd);
 
   create_input_file();
