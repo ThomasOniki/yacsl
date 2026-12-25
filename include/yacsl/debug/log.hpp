@@ -48,8 +48,8 @@ public:
   Logger(fs::File&& output, fs::File&& error) noexcept
       : _output(memory::move(output)), _error(memory::move(error)) {
     containers::StackArray<ranges::StringView, 10> level_names = {
-        "trace3",  "trace2", "trace1", "debug", "info",
-        "warning", "error",  "panic",  "none",
+        "trace3", "trace2",  "trace1", "debug", "info",
+        "notice", "warning", "error",  "panic", "none",
     };
 
     char const* env_lvl = getenv("YACSL_LOG_LEVEL");
