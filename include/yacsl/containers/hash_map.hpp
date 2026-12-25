@@ -122,8 +122,12 @@ public:
     return removed;
   }
 
-  constexpr SizeT capacity(this HashMap const& self) noexcept {
+  [[nodiscard]] constexpr SizeT capacity(this HashMap const& self) noexcept {
     return self._nodes.len();
+  }
+
+  [[nodiscard]] constexpr auto pair_count(this HashMap const& self) noexcept {
+    return self._pair_count;
   }
 
   constexpr void rehash(this HashMap& self, SizeT new_size) {

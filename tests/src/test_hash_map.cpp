@@ -121,6 +121,8 @@ static void test_remove() {
   EXPECT(opt.is_value() && opt.value_unchecked() == SMFTracker("value2"));
   opt = map.get_option(Key("longer key"));
   EXPECT(opt.is_value() && opt.value_unchecked() == SMFTracker("value3"));
+
+  EXPECT(map.pair_count() == 2);
 }
 
 static void test_iter() {
