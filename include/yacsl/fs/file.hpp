@@ -67,6 +67,18 @@ public:
     return self.read(self.size());
   }
 
+  template <meta::MutableType Self>
+  containers::String read_chars(this Self&& self, usize len) {
+    containers::String buf;
+    buf.resize(len);
+    self.read(buf.bytes());
+    return buf;
+  }
+  template <meta::MutableType Self>
+  containers::String read_chars(this Self&& self) {
+    return self.read_chars(self.size());
+  }
+
   [[nodiscard]] usize get_cursor(this File const& self) noexcept {
     return self._cursor_pos;
   }
