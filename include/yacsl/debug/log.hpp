@@ -43,7 +43,7 @@ public:
 
   Logger(CreateInfo info) noexcept
       : _output(memory::move(info.output)), _error(memory::move(info.error)),
-        _level(info.level) {}
+        _level(info.level), _stacktrace_level(info.stacktrace_level) {}
 
   Logger(fs::File&& output, fs::File&& error) noexcept
       : _output(memory::move(output)), _error(memory::move(error)) {
@@ -202,7 +202,7 @@ private:
                        : prefixes[static_cast<u8>(msg.level)];
     containers::String full =
         msg.level >= self._stacktrace_level
-            ? fmt::format("{}{}\n{}\n{}", prefix, msg.formatted, msg.location,
+            ? fmt::format("{}{}\n{}\n{}\n", prefix, msg.formatted, msg.location,
                           msg.stacktrace)
             : fmt::format("{}{}\n", prefix, msg.formatted);
     file->write(full.bytes());
