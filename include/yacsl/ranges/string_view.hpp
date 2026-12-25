@@ -169,7 +169,7 @@ public:
   remove_leading_chars_in_set(this GenericStringView& self,
                               GenericStringView       set) noexcept {
     SizeT removed = 0;
-    while (set.contains(self.first())) {
+    while (self.len() > 0 && set.contains(self.first())) {
       self.remove_prefix(1);
       ++removed;
     }
@@ -180,7 +180,7 @@ public:
   remove_trailing_chars_in_set(this GenericStringView& self,
                                GenericStringView       set) noexcept {
     SizeT removed = 0;
-    while (set.contains(self.last())) {
+    while (self.len() > 0 && set.contains(self.last())) {
       self.remove_suffix(1);
       ++removed;
     }
@@ -190,9 +190,9 @@ public:
   constexpr GenericStringView
   remove_leading_whitespace(this GenericStringView& self) noexcept {
     char const* old_begin = self._data;
-    while (self.first() == ' ' || self.first() == '\t' ||
-           self.first() == '\v' || self.first() == '\n' ||
-           self.first() == '\r' || self.first() == '\f') {
+    while (self.len() > 0 && (self.first() == ' ' || self.first() == '\t' ||
+                              self.first() == '\v' || self.first() == '\n' ||
+                              self.first() == '\r' || self.first() == '\f')) {
       self.remove_prefix(1);
     }
     return {old_begin, self._data};
@@ -201,8 +201,9 @@ public:
   constexpr GenericStringView
   remove_trailing_whitespace(this GenericStringView& self) noexcept {
     char const* old_begin = self._data;
-    while (self.last() == ' ' || self.last() == '\t' || self.last() == '\v' ||
-           self.last() == '\n' || self.last() == '\r' || self.last() == '\f') {
+    while (self.len() > 0 && (self.last() == ' ' || self.last() == '\t' ||
+                              self.last() == '\v' || self.last() == '\n' ||
+                              self.last() == '\r' || self.last() == '\f')) {
       self.remove_suffix(1);
     }
     return {old_begin, self._data};
